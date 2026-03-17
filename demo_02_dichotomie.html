@@ -83,6 +83,7 @@ footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-heigh
       <h1>Méthode par dichotomie — Zéro d'une fonction</h1>
       <p>On coupe l'intervalle en deux à chaque étape. L'erreur est divisée par 2 à chaque itération.</p>
     </div>
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;text-decoration:none;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:4px 12px;letter-spacing:.08em;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">← Home</a>
     <div class="badge">ABN Academy — 4SI</div>
   </div>
 </div>
@@ -126,7 +127,7 @@ function buildDemo(){
   if(el.dataset.built) return; el.dataset.built='1';
   el.innerHTML=`
     <div class="info-box">
-      <strong>Principe :</strong> f(a)×f(m) &gt; 0 → a et m de même signe → le zéro est dans [m, b] → on remplace a par m.<br>
+      <strong>Principe :</strong> f(a)*f(m) &gt; 0 → a et m de même signe → le zéro est dans [m, b] → on remplace a par m.<br>
       Sinon → le zéro est dans [a, m] → on remplace b par m. À chaque étape, l'intervalle est <strong>divisé par 2</strong>.
     </div>
     <div class="panel">
@@ -251,7 +252,7 @@ function drawDemo(){
   ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
   [fn.a,fn.zero,fn.b].forEach(v=>ctx.fillText(v.toFixed(3),toX(v),y0+6));
   // Decision label
-  const dec=f(cur.a)*f(cur.m)>0?'f(a)×f(m) > 0 → zéro dans [m, b] → a ← m':'f(a)×f(m) ≤ 0 → zéro dans [a, m] → b ← m';
+  const dec=f(cur.a)*f(cur.m)>0?'f(a)*f(m) > 0 → zéro dans [m, b] → a ← m':'f(a)*f(m) ≤ 0 → zéro dans [a, m] → b ← m';
   ctx.fillStyle=isDark?'#F09595':'#C00000'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
   ctx.fillText(dec,pad.l+4,pad.t+2);
 }
@@ -425,7 +426,7 @@ function buildAlgo(){
 <span class="kw">DEBUT</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;m ← (a + b) / <span class="num">2</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Tant que</span> ((b - a) &gt; epsilon) <span class="kw">Et</span> (f(m) ≠ <span class="num">0</span>) <span class="kw">Faire</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> (f(a) × f(m) &gt; <span class="num">0</span>) <span class="kw">Alors</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> (f(a) * f(m) &gt; <span class="num">0</span>) <span class="kw">Alors</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a ← m  <span class="cmt">{ même signe → zéro dans [m, b] }</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Sinon</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b ← m  <span class="cmt">{ signe opposé → zéro dans [a, m] }</span><br>

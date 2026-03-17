@@ -76,6 +76,7 @@ footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-heigh
       <h1>Calcul de π — Séries d'Euler & Leibniz</h1>
       <p>Deux formules mathématiques différentes pour approcher la même constante π.</p>
     </div>
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;text-decoration:none;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:4px 12px;letter-spacing:.08em;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">← Home</a>
     <div class="badge">ABN Academy — 4SI</div>
   </div>
 </div>
@@ -153,10 +154,10 @@ function buildEuler(){
 &nbsp;&nbsp;&nbsp;&nbsp;i ← <span class="num">2</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sp ← S<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S ← Sp + <span class="num">1</span> / (i × i)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S ← Sp + <span class="num">1</span> / (i * i)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i ← i + <span class="num">1</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(RacineCarrée(<span class="num">6</span>×S) - RacineCarrée(<span class="num">6</span>×Sp)) ≤ Epsilon<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> RacineCarrée(<span class="num">6</span> × S)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(RacineCarrée(<span class="num">6</span>*S) - RacineCarrée(<span class="num">6</span>*Sp)) ≤ Epsilon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> RacineCarrée(<span class="num">6</span> * S)<br>
 <span class="kw">FIN</span>
       <div class="tdol-sep"><table>
         <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
@@ -287,9 +288,9 @@ function buildLeibniz(){
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sp ← S<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S ← Sp + signe / i<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i ← i + <span class="num">2</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;signe ← signe × (-<span class="num">1</span>)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(<span class="num">4</span>×S - <span class="num">4</span>×Sp) ≤ Epsilon<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> <span class="num">4</span> × S<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;signe ← signe * (-<span class="num">1</span>)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(<span class="num">4</span>*S - <span class="num">4</span>*Sp) ≤ Epsilon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> <span class="num">4</span> * S<br>
 <span class="kw">FIN</span>
       <div class="tdol-sep"><table>
         <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
@@ -381,7 +382,7 @@ function buildCompare(){
   el.innerHTML=`
     <div class="info-box">
       <strong>Euler vs Leibniz :</strong> Pour la même précision, Euler nécessite <em>beaucoup moins</em> de termes.
-      Leibniz converge très lentement car son erreur est ≈ 1/(2n+1) — il faut 10× plus de termes pour gagner 1 chiffre.
+      Leibniz converge très lentement car son erreur est ≈ 1/(2n+1) — il faut 10* plus de termes pour gagner 1 chiffre.
     </div>
     <canvas id="cvs-cmp" height="300"></canvas>
     <div class="section-lbl">Tableau comparatif — même ε, termes nécessaires</div>

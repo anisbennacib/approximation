@@ -266,6 +266,7 @@ footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-heigh
         C'est précisément pourquoi les méthodes numériques existent.
       </div>
     </div>
+    <a href="index.html" style="display:inline-flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:11px;color:#fff;text-decoration:none;background:rgba(255,255,255,0.15);border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:4px 12px;letter-spacing:.08em;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.15)'">← Home</a>
     <div class="badge-abn">ABN Academy — 4SI</div>
   </div>
 </div>
@@ -314,7 +315,7 @@ const METHODS = {
   gauche:  { label:'Rectangles à gauche',  color:'#185FA5', order:'O(h)',  desc:'x ← a',       calc:(n)=>calcRect(n,'gauche') },
   droite:  { label:'Rectangles à droite',  color:'#3B6D11', order:'O(h)',  desc:'x ← a + h',   calc:(n)=>calcRect(n,'droite') },
   milieu:  { label:'Rectangles au milieu', color:'#854F0B', order:'O(h²)', desc:'x ← a + h/2', calc:(n)=>calcRect(n,'milieu') },
-  trapeze: { label:'Trapèzes',             color:'#C00000', order:'O(h²)', desc:'bornes + Σ×2', calc:(n)=>calcTrapeze(n) },
+  trapeze: { label:'Trapèzes',             color:'#C00000', order:'O(h²)', desc:'bornes + Σ*2', calc:(n)=>calcTrapeze(n) },
 };
 
 function calcRect(n, type) {
@@ -502,10 +503,10 @@ const INFOS = {
 };
 
 const FORMULAS = {
-  gauche:  `S = h × [f(0) + f(h) + f(2h) + ... + f((n-1)h)]   [init : x ← a = 0]`,
-  droite:  `S = h × [f(h) + f(2h) + f(3h) + ... + f(nh)]      [init : x ← a + h]`,
-  milieu:  `S = h × [f(h/2) + f(3h/2) + ... + f((2n-1)h/2)]   [init : x ← a + h/2]`,
-  trapeze: `S = (h/2) × [f(0) + 2f(h) + 2f(2h) + ... + 2f((n-1)h) + f(1)]`,
+  gauche:  `S = h * [f(0) + f(h) + f(2h) + ... + f((n-1)h)]   [init : x ← a = 0]`,
+  droite:  `S = h * [f(h) + f(2h) + f(3h) + ... + f(nh)]      [init : x ← a + h]`,
+  milieu:  `S = h * [f(h/2) + f(3h/2) + ... + f((2n-1)h/2)]   [init : x ← a + h/2]`,
+  trapeze: `S = (h/2) * [f(0) + 2f(h) + 2f(2h) + ... + 2f((n-1)h) + f(1)]`,
 };
 
 const ALGOS = {
@@ -518,7 +519,7 @@ const ALGOS = {
         S ← S + f(x)
         x ← x + h
     <span class="kw">Fin Pour</span>
-    <span class="kw">Retourner</span> S × h
+    <span class="kw">Retourner</span> S * h
 <span class="kw">FIN</span>`,
   droite: `<span class="kw">Fonction</span> <span class="fn">Rect_Droite</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
 <span class="kw">DEBUT</span>
@@ -529,7 +530,7 @@ const ALGOS = {
         S ← S + f(x)
         x ← x + h
     <span class="kw">Fin Pour</span>
-    <span class="kw">Retourner</span> S × h
+    <span class="kw">Retourner</span> S * h
 <span class="kw">FIN</span>`,
   milieu: `<span class="kw">Fonction</span> <span class="fn">Rect_Milieu</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
 <span class="kw">DEBUT</span>
@@ -540,16 +541,16 @@ const ALGOS = {
         S ← S + f(x)
         x ← x + h
     <span class="kw">Fin Pour</span>
-    <span class="kw">Retourner</span> S × h
+    <span class="kw">Retourner</span> S * h
 <span class="kw">FIN</span>`,
   trapeze:`<span class="kw">Fonction</span> <span class="fn">Aire_Trapeze</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
 <span class="kw">DEBUT</span>
     h ← (b - a) / n
     S ← f(a) + f(b)  <span class="cmt">{ bornes : contribuent une seule fois }</span>
     <span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n - <span class="num">1</span> <span class="kw">Faire</span>
-        S ← S + <span class="num">2</span> × f(a + i × h)
+        S ← S + <span class="num">2</span> * f(a + i * h)
     <span class="kw">Fin Pour</span>
-    <span class="kw">Retourner</span> S × h / <span class="num">2</span>
+    <span class="kw">Retourner</span> S * h / <span class="num">2</span>
 <span class="kw">FIN</span>`,
 };
 
