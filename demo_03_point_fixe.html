@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Point fixe d'une fonction</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
+@media(prefers-color-scheme:dark){
+  body{background:#1c1c1a;color:#e0dfd8}
+  .panel{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
+  .tab{color:#9c9a90}.tab.active{color:#fff;border-bottom-color:#854F0B}
+  .tab:hover:not(.active){color:#e0dfd8}
+  .algo-box{background:#1a2a1a;border-color:#3B6D11;color:#9FE1CB}
+  .algo-box .kw{color:#5DCAA5}.algo-box .num{color:#EF9F27}.algo-box .cmt{color:#888780}
+  canvas{background:#1e1e1c;border-color:rgba(255,255,255,0.1)}
+  .stat-card{background:#222220;border-color:rgba(255,255,255,0.08)}
+  .info-box{background:#211800;border-color:#854F0B;color:#FAC775}
+  .iter-tbl th{background:#222220;color:#9c9a90;border-color:rgba(255,255,255,0.1)}
+  .iter-tbl td{border-color:rgba(255,255,255,0.07)}
+  .hi-row td{background:rgba(133,79,11,0.2);color:#FAC775}
+  input[type=range]{accent-color:#854F0B}
+  select{background:#2a2a28;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
+  .step-btn{background:#242422;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
+  .step-btn.active{background:#854F0B;border-color:#854F0B;color:#fff}
+}
+.header{background:linear-gradient(135deg,#412402,#854F0B);color:#fff;padding:20px 24px 16px}
+.header h1{font-size:20px;font-weight:600;margin-bottom:5px}
+.header p{font-size:13px;opacity:.85;line-height:1.6}
+.badge{background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:500}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+.tabs{display:flex;border-bottom:1.5px solid rgba(0,0,0,0.1);margin-bottom:20px;overflow-x:auto}
+@media(prefers-color-scheme:dark){.tabs{border-bottom-color:rgba(255,255,255,0.12)}}
+.tab{padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:#73726c;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;white-space:nowrap;transition:color .15s}
+.tab.active{color:#854F0B;border-bottom-color:#854F0B}
+.tab:hover:not(.active){color:#1a1a18}
+.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ctrl-row{display:flex;align-items:center;gap:10px;font-size:13px;color:#73726c;flex:1;min-width:180px}
+.ctrl-row label{min-width:80px;font-weight:500;white-space:nowrap}
+.ctrl-row input[type=range]{flex:1;cursor:pointer}
+.ctrl-row select{border:0.5px solid rgba(0,0,0,0.18);border-radius:6px;padding:5px 8px;font-size:13px;background:#f9f9f7;cursor:pointer}
+.val-badge{min-width:60px;text-align:right;font-weight:700;color:#854F0B;font-size:14px}
+.info-box{background:#FAEEDA;border:1.5px solid #854F0B;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#412402;line-height:1.7;margin-bottom:14px}
+.info-box strong{color:#C00000}
+canvas{display:block;width:100%;border-radius:10px;border:0.5px solid rgba(0,0,0,0.1);background:#fff;margin-bottom:14px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:520px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:10px;padding:11px 10px 9px;text-align:center}
+.stat-val{font-size:15px;font-weight:600;color:#1a1a18;font-family:'Consolas',monospace}
+.stat-val.amber{color:#854F0B}.stat-val.green{color:#0F6E56}.stat-val.red{color:#C00000}
+@media(prefers-color-scheme:dark){.stat-val{color:#e0dfd8}.stat-val.amber{color:#FAC775}.stat-val.green{color:#5DCAA5}}
+.stat-lbl{font-size:11px;color:#73726c;margin-top:3px}
+.section-lbl{font-size:12px;font-weight:500;color:#73726c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.algo-box{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:16px 20px;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:2;margin-bottom:16px;color:#173404;overflow-x:auto}
+.algo-box .kw{color:#0D47A1;font-weight:700}.algo-box .num{color:#2E7D32}.algo-box .cmt{color:#888780;font-style:italic}.algo-box .fn{font-weight:700}
+.tdol-sep{margin-top:10px;border-top:1px solid rgba(59,109,17,0.3);padding-top:10px}
+.tdol-sep table{border-collapse:collapse;font-size:12.5px}
+.tdol-sep td{padding:1px 28px 1px 0}
+.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:4px}
+.iter-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid rgba(0,0,0,0.1)}
+.iter-tbl th{background:#f5f5f3;padding:9px 14px;text-align:right;font-weight:500;color:#73726c;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:12px}
+.iter-tbl th:first-child{text-align:left}
+.iter-tbl td{padding:7px 14px;text-align:right;border-bottom:0.5px solid rgba(0,0,0,0.06);font-family:'Consolas',monospace;font-size:12px}
+.iter-tbl td:first-child{text-align:left;font-family:system-ui,sans-serif;font-weight:600}
+.iter-tbl tr:last-child td{border-bottom:none}
+.hi-row td{background:rgba(133,79,11,0.07);color:#854F0B;font-weight:700}
+@media(prefers-color-scheme:dark){.iter-tbl{background:#222220;border-color:rgba(255,255,255,0.1)}}
+.step-controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.step-btn{padding:8px 16px;border:0.5px solid rgba(0,0,0,0.18);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:#1a1a18;transition:all .15s}
+.step-btn:hover{background:#f0f0ee}
+.step-btn.active{background:#854F0B;border-color:#854F0B;color:#fff}
+.step-badge{display:inline-block;background:#854F0B;color:#fff;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px}
+footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Recherche du point fixe d'une fonction</h1>
+      <p>Un point fixe de f est un x tel que f(x) = x — intersection de y=f(x) et y=x.</p>
+    </div>
+    <div class="badge">ABN Academy — 4SI</div>
+  </div>
+</div>
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('cobweb',this)">Toile d'araignée (cobweb)</button>
+    <button class="tab" onclick="switchTab('ex',this)">Exercice 3 du cours</button>
+    <button class="tab" onclick="switchTab('algo',this)">Algorithme ABN</button>
+  </div>
+  <div id="tab-cobweb"></div>
+  <div id="tab-ex" style="display:none"></div>
+  <div id="tab-algo" style="display:none"></div>
+  <footer>ABN Academy · 4SI · Algorithmes d'approximation<br>Point fixe : xₙ = f(xₙ₋₁). La suite converge si |f'(x*)| &lt; 1 au voisinage du point fixe.</footer>
+</div>
+<script>
+const FUNCS = {
+  sqrt1px: { label:'√(1+x)  [cours Ex3]', g:x=>Math.sqrt(1+x), fixed:(1+Math.sqrt(5))/2, a:0, b:4, stab:true,  tex:'g(x) = √(1+x)  →  x* = (1+√5)/2 ≈ 1.618' },
+  inv:     { label:'1/x  (instable >1)',  g:x=>1/x,            fixed:1,                  a:0.2, b:3, stab:false, tex:'g(x) = 1/x  →  x* = 1  (instable si x₀ > 1)' },
+  cos:     { label:'cos(x)',             g:x=>Math.cos(x),     fixed:0.7390851332,       a:0, b:1.5, stab:true,  tex:'g(x) = cos(x)  →  x* ≈ 0.739 (attracteur de Dottie)' },
+  xm3:     { label:'x/3 + 1',           g:x=>x/3+1,           fixed:1.5,                a:0, b:4,  stab:true,  tex:'g(x) = x/3 + 1  →  x* = 3/2' },
+};
+
+let CS = { fKey:'sqrt1px', x0:1, eps:1e-6, step:0, hist:[] };
+
+function computeHist(fKey,x0,eps,maxIter=60){
+  const {g}=FUNCS[fKey];
+  let x=x0, hist=[{x,diff:null}];
+  for(let i=0;i<maxIter;i++){
+    const xn=g(x);
+    const diff=Math.abs(xn-x);
+    hist.push({x:xn,diff});
+    if(diff<=eps) break;
+    if(!isFinite(xn)||Math.abs(xn)>1e10) break;
+    x=xn;
+  }
+  return hist;
+}
+
+/* ─── COBWEB TAB ────────────────────────── */
+function buildCobweb(){
+  const el=document.getElementById('tab-cobweb');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Diagramme de la toile d'araignée :</strong> Partant de x₀, on monte jusqu'à y=g(x₀), puis on se déplace horizontalement vers y=x.
+      Le nouveau x est la valeur lue sur l'axe. On répète — la suite converge vers le point fixe x* où les deux courbes se croisent.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>Fonction :</label>
+        <select id="fn-cob" onchange="resetCob()">
+          ${Object.entries(FUNCS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="ctrl-row"><label>x₀ :</label>
+        <input type="range" id="x0-cob" min="1" max="20" value="3" oninput="CS.x0=+this.value/5;document.getElementById('x0v').textContent=CS.x0.toFixed(1);resetCob()">
+        <span class="val-badge" id="x0v">0.6</span>
+      </div>
+      <div class="ctrl-row"><label>Précision ε :</label>
+        <select id="eps-cob" onchange="CS.eps=+this.value;resetCob()">
+          <option value="0.1">0.1</option><option value="0.01">0.01</option><option value="0.001">0.001</option>
+          <option value="0.00001" selected>0.00001</option>
+        </select>
+      </div>
+    </div>
+    <div class="step-controls">
+      <button class="step-btn" onclick="resetCob()">↺ Réinitialiser</button>
+      <button class="step-btn" onclick="prevCob()">← Précédent</button>
+      <button class="step-btn" onclick="nextCob()">→ Étape suivante</button>
+      <button class="step-btn" onclick="jumpEndCob()">⟶| Fin</button>
+      <span style="font-size:13px;color:#73726c;margin-left:8px">Itération <span class="step-badge" id="cob-lbl">0</span></span>
+    </div>
+    <canvas id="cvs-cob" height="340"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val amber" id="sc-xn">—</div><div class="stat-lbl">xₙ courant</div></div>
+      <div class="stat-card"><div class="stat-val" id="sc-gxn">—</div><div class="stat-lbl">g(xₙ)</div></div>
+      <div class="stat-card"><div class="stat-val green" id="sc-diff">—</div><div class="stat-lbl">|xₙ − xₙ₋₁|</div></div>
+      <div class="stat-card"><div class="stat-val red" id="sc-err">—</div><div class="stat-lbl">Erreur vs x*</div></div>
+    </div>`;
+  resetCob();
+}
+
+function resetCob(){
+  CS.fKey = document.getElementById('fn-cob')?.value||'sqrt1px';
+  CS.x0   = +(document.getElementById('x0-cob')?.value||3)/5;
+  CS.eps  = +(document.getElementById('eps-cob')?.value||1e-5);
+  document.getElementById('x0v').textContent = CS.x0.toFixed(1);
+  CS.hist = computeHist(CS.fKey, CS.x0, CS.eps);
+  CS.step = 0;
+  refreshCob();
+}
+
+function nextCob(){ if(CS.step<CS.hist.length-1){CS.step++;refreshCob();} }
+function prevCob(){ if(CS.step>0){CS.step--;refreshCob();} }
+function jumpEndCob(){ CS.step=CS.hist.length-1; refreshCob(); }
+
+function refreshCob(){
+  const h=CS.hist, cur=h[CS.step], fn=FUNCS[CS.fKey];
+  document.getElementById('cob-lbl').textContent=`${CS.step+1} / ${h.length}`;
+  document.getElementById('sc-xn').textContent=cur.x.toFixed(8);
+  document.getElementById('sc-gxn').textContent=fn.g(cur.x).toFixed(8);
+  document.getElementById('sc-diff').textContent=cur.diff!=null?cur.diff.toFixed(8):'—';
+  document.getElementById('sc-err').textContent=Math.abs(cur.x-fn.fixed).toFixed(8);
+  drawCobweb();
+}
+
+function drawCobweb(){
+  const cvs=document.getElementById('cvs-cob');
+  if(!cvs) return;
+  const fn=FUNCS[CS.fKey], g=fn.g;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=340;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const h=CS.hist;
+  // Determine view range
+  const allX=h.map(e=>e.x).filter(isFinite);
+  let xMin=Math.min(fn.a,...allX)-0.2, xMax=Math.max(fn.b,...allX)+0.2;
+  xMin=Math.max(xMin,-1); xMax=Math.min(xMax,10);
+  let yMin=xMin, yMax=xMax;
+  const pad={l:48,r:20,t:20,b:38};
+  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
+  const toX=v=>pad.l+(v-xMin)/(xMax-xMin)*gW;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  const axC=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  const gridC=isDark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
+  ctx.clearRect(0,0,Wl,Hl);
+  // Grid
+  for(let v=Math.ceil(xMin);v<=xMax;v++){
+    ctx.strokeStyle=gridC; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(toX(v),pad.t); ctx.lineTo(toX(v),pad.t+gH); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pad.l,toY(v)); ctx.lineTo(pad.l+gW,toY(v)); ctx.stroke();
+  }
+  // y = x (diagonal)
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.35)':'rgba(0,0,0,0.3)'; ctx.lineWidth=1.5;
+  ctx.beginPath(); ctx.moveTo(toX(xMin),toY(xMin)); ctx.lineTo(toX(xMax),toY(xMax)); ctx.stroke();
+  ctx.fillStyle=isDark?'rgba(255,255,255,0.4)':'rgba(0,0,0,0.4)'; ctx.font='italic 12px system-ui';
+  ctx.textAlign='right'; ctx.fillText('y = x',toX(xMax)-4,toY(xMax)+14);
+  // y = g(x)
+  ctx.strokeStyle='#854F0B'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  let started=false;
+  for(let px=0;px<=gW;px++){
+    const xv=xMin+(px/gW)*(xMax-xMin);
+    let yv;
+    try{yv=g(xv);}catch(e){started=false;continue;}
+    if(!isFinite(yv)||yv<yMin-1||yv>yMax+1){started=false;continue;}
+    if(!started){ctx.moveTo(toX(xv),toY(yv));started=true;}
+    else ctx.lineTo(toX(xv),toY(yv));
+  }
+  ctx.stroke();
+  ctx.fillStyle='#854F0B'; ctx.font='italic 500 12px system-ui';
+  ctx.textAlign='left'; ctx.textBaseline='top'; ctx.fillText('y = g(x)',pad.l+4,pad.t+2);
+  // Fixed point
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56';
+  ctx.beginPath(); ctx.arc(toX(fn.fixed),toY(fn.fixed),7,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui';
+  ctx.textAlign='left'; ctx.textBaseline='bottom';
+  ctx.fillText(`x* ≈ ${fn.fixed.toFixed(4)}`,toX(fn.fixed)+8,toY(fn.fixed));
+  // Cobweb path up to current step
+  if(h.length>1){
+    ctx.strokeStyle=isDark?'rgba(192,0,0,0.7)':'rgba(192,0,0,0.6)'; ctx.lineWidth=1.5;
+    ctx.beginPath();
+    const x0v=h[0].x;
+    ctx.moveTo(toX(x0v),toY(x0v)); // start on diagonal
+    for(let i=0;i<Math.min(CS.step,h.length-1);i++){
+      const xi=h[i].x, gxi=g(xi);
+      if(!isFinite(gxi)) break;
+      // vertical: (xi, xi) → (xi, g(xi))
+      ctx.lineTo(toX(xi),toY(gxi));
+      // horizontal: (xi, g(xi)) → (g(xi), g(xi))
+      ctx.lineTo(toX(gxi),toY(gxi));
+    }
+    ctx.stroke();
+    // Current point
+    const curX=h[Math.min(CS.step,h.length-1)].x;
+    ctx.fillStyle='#C00000';
+    ctx.beginPath(); ctx.arc(toX(curX),toY(curX),5,0,2*Math.PI); ctx.fill();
+    // x0 marker
+    ctx.fillStyle='#0D47A1';
+    ctx.beginPath(); ctx.arc(toX(h[0].x),toY(h[0].x),5,0,2*Math.PI); ctx.fill();
+    ctx.fillStyle='#0D47A1'; ctx.font='11px system-ui'; ctx.textAlign='left';
+    ctx.fillText(`x₀ = ${h[0].x.toFixed(2)}`,toX(h[0].x)+6,toY(h[0].x)-4);
+  }
+  // Axes labels
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,pad.t+gH+4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l-4,pad.t+gH); ctx.lineTo(pad.l+gW+4,pad.t+gH); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let v=Math.ceil(xMin);v<=xMax;v++) ctx.fillText(v,toX(v),pad.t+gH+5);
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let v=Math.ceil(yMin);v<=yMax;v++) ctx.fillText(v,pad.l-5,toY(v));
+}
+
+/* ─── EX TAB ────────────────────────────── */
+function buildEx(){
+  const el=document.getElementById('tab-ex');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Exercice 3 du cours :</strong> g(x) = √(1+x), x₀ = a (donné), ε = Epsilon.<br>
+      Le point fixe est x* = (1+√5)/2 ≈ <strong>1.6180339...</strong> (nombre d'or φ !)<br>
+      Car si x* = √(1+x*), alors x*² = 1+x*, donc x*² − x* − 1 = 0.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>x₀ (départ) :</label>
+        <input type="range" id="x0-ex" min="1" max="30" value="5" oninput="refreshEx()">
+        <span class="val-badge" id="x0v-ex">0.5</span>
+      </div>
+      <div class="ctrl-row"><label>Précision ε :</label>
+        <select id="eps-ex" onchange="refreshEx()">
+          <option value="0.1">0.1</option><option value="0.001">0.001</option>
+          <option value="0.0001" selected>0.0001</option><option value="0.0000001">0.0000001</option>
+        </select>
+      </div>
+    </div>
+    <canvas id="cvs-ex" height="300"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val amber" id="se-res">—</div><div class="stat-lbl">Point fixe trouvé</div></div>
+      <div class="stat-card"><div class="stat-val green">1.61803399</div><div class="stat-lbl">φ exact</div></div>
+      <div class="stat-card"><div class="stat-val red" id="se-err">—</div><div class="stat-lbl">Erreur</div></div>
+      <div class="stat-card"><div class="stat-val" id="se-iter">—</div><div class="stat-lbl">Itérations</div></div>
+    </div>
+    <div class="section-lbl">Tableau des itérations</div>
+    <table class="iter-tbl"><thead><tr><th>n</th><th>xₙ</th><th>g(xₙ) = xₙ₊₁</th><th>|xₙ − xₙ₋₁|</th></tr></thead>
+    <tbody id="tbl-ex"></tbody></table>`;
+  refreshEx();
+}
+
+const gEx = x=>Math.sqrt(1+x);
+const PHI = (1+Math.sqrt(5))/2;
+
+function refreshEx(){
+  const x0 = +(document.getElementById('x0-ex')?.value||5)/10;
+  const eps = +(document.getElementById('eps-ex')?.value||1e-4);
+  document.getElementById('x0v-ex').textContent = x0.toFixed(1);
+  const h = computeHist('sqrt1px',x0,eps);
+  const res=h[h.length-1].x;
+  document.getElementById('se-res').textContent=res.toFixed(8);
+  document.getElementById('se-err').textContent=Math.abs(res-PHI).toFixed(8);
+  document.getElementById('se-iter').textContent=h.length;
+  drawExCanvas(h);
+  let html='';
+  h.forEach((e,i)=>{
+    if(i>=20&&i<h.length-2) return;
+    html+=`<tr><td>n = ${i}</td><td>${e.x.toFixed(10)}</td><td>${gEx(e.x).toFixed(10)}</td><td>${e.diff!=null?e.diff.toFixed(10):'—'}</td></tr>`;
+    if(i===19&&h.length>22) html+=`<tr><td colspan="4" style="text-align:center;color:#73726c">... ${h.length-22} lignes omises ...</td></tr>`;
+  });
+  document.getElementById('tbl-ex').innerHTML=html;
+}
+
+function drawExCanvas(h){
+  const cvs=document.getElementById('cvs-ex');
+  if(!cvs) return;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=300;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const pad={l:52,r:20,t:20,b:38};
+  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
+  const vals=h.map(e=>e.x).filter(isFinite);
+  const toX=n=>pad.l+(n/(h.length-1))*gW;
+  const allY=[...vals,PHI];
+  const yMin=Math.min(...allY)-0.1, yMax=Math.max(...allY)+0.1;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  const axC=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  ctx.clearRect(0,0,Wl,Hl);
+  // φ line
+  ctx.strokeStyle=isDark?'rgba(29,158,117,0.6)':'rgba(15,110,86,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(pad.l,toY(PHI)); ctx.lineTo(pad.l+gW,toY(PHI)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui';
+  ctx.textAlign='left'; ctx.fillText(`φ ≈ ${PHI.toFixed(6)}`,pad.l+4,toY(PHI)-6);
+  // Sequence
+  ctx.strokeStyle='#854F0B'; ctx.lineWidth=2;
+  ctx.beginPath();
+  vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+  // Points
+  vals.forEach((v,i)=>{
+    ctx.fillStyle=i===vals.length-1?'#0F6E56':'#854F0B';
+    ctx.beginPath(); ctx.arc(toX(i),toY(v),i===0?5:3,0,2*Math.PI); ctx.fill();
+  });
+  // Axes
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,pad.t+gH+4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l-4,pad.t+gH); ctx.lineTo(pad.l+gW+4,pad.t+gH); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [0,Math.floor(h.length/3),Math.floor(2*h.length/3),h.length-1].forEach(i=>ctx.fillText(`n=${i}`,toX(i),pad.t+gH+5));
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  ctx.fillText(yMin.toFixed(2),pad.l-5,toY(yMin));
+  ctx.fillText(yMax.toFixed(2),pad.l-5,toY(yMax));
+  ctx.fillStyle='#854F0B'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText('Convergence de la suite xₙ = √(1+xₙ₋₁) vers φ',pad.l+4,pad.t+2);
+}
+
+/* ─── ALGO TAB ──────────────────────────── */
+function buildAlgo(){
+  const el=document.getElementById('tab-algo');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="section-lbl">Algorithme ABN — Point fixe</div>
+    <div class="algo-box">
+<span class="kw">Fonction</span> <span class="fn">Point_fixe</span> (a : <span class="kw">Réel</span>, Epsilon : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
+<span class="kw">DEBUT</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;x ← a<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Xpre ← x<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x ← RacineCarrée(<span class="num">1</span> + x)  <span class="cmt">{ g(x) = √(1+x) }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(x - Xpre) ≤ Epsilon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> x<br>
+<span class="kw">FIN</span>
+      <div class="tdol-sep"><table>
+        <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
+        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td>x, Xpre</td><td>Réel</td></tr>
+      </table></div>
+    </div>
+    <div class="info-box" style="background:#FAEEDA;border-color:#854F0B;color:#412402">
+      <strong>Condition de convergence :</strong> La suite xₙ = g(xₙ₋₁) converge si |g'(x*)| &lt; 1 au point fixe.<br>
+      Pour g(x) = √(1+x), g'(x) = 1/(2√(1+x)). En x* = φ ≈ 1.618, g'(φ) = 1/(2φ) ≈ 0.309 &lt; 1 ✓ convergence assurée.
+    </div>
+    <div class="section-lbl">Convergence selon ε et x₀</div>
+    <table class="iter-tbl">
+      <thead><tr><th>x₀</th><th>ε</th><th>Résultat</th><th>Itérations</th><th>Erreur vs φ</th></tr></thead>
+      <tbody>
+        ${[[0.1,1e-4],[1,1e-4],[3,1e-4],[5,1e-4],[0.1,1e-8],[1,1e-8]].map(([x0,eps])=>{
+          const h=computeHist('sqrt1px',x0,eps);
+          const res=h[h.length-1].x;
+          return `<tr><td>${x0}</td><td>${eps}</td><td>${res.toFixed(10)}</td><td>${h.length}</td><td>${Math.abs(res-PHI).toFixed(10)}</td></tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+function switchTab(name,btn){
+  ['cobweb','ex','algo'].forEach(t=>document.getElementById('tab-'+t).style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+  if(name==='cobweb') buildCobweb();
+  else if(name==='ex') buildEx();
+  else buildAlgo();
+}
+
+window.addEventListener('resize',()=>{
+  if(document.getElementById('cvs-cob')?.offsetParent) drawCobweb();
+  if(document.getElementById('cvs-ex')?.offsetParent) refreshEx();
+});
+buildCobweb();
+</script>
+</body>
+</html>

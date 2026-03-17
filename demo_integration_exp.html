@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intégration numérique — e^(−x²)</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:system-ui,-apple-system,Segoe UI,sans-serif;
+  background:#f5f5f3;
+  color:#1a1a18;
+  min-height:100vh;
+}
+
+@media(prefers-color-scheme:dark){
+  body{background:#1c1c1a;color:#e0dfd8}
+  .panel{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
+  .card{background:#242422;border-color:rgba(255,255,255,0.09)}
+  .stat-card{background:#222220;border-color:rgba(255,255,255,0.08)}
+  .tab{color:#9c9a90}
+  .tab.active{color:#fff;border-bottom-color:#1D9E75}
+  .tab:hover:not(.active){color:#e0dfd8}
+  .formula-box{background:#222220;border-color:rgba(255,255,255,0.15);color:#e0dfd8}
+  .why-box{background:#1a1a2e;border-color:#534AB7;color:#CECBF6}
+  .algo-box{background:#1a2230;border-color:#1D9E75;color:#9FE1CB}
+  .algo-box .kw{color:#5DCAA5}
+  .algo-box .num{color:#EF9F27}
+  .algo-box .cmt{color:#888780}
+  canvas{background:#1e1e1c;border-color:rgba(255,255,255,0.1)}
+  input[type=range]{accent-color:#1D9E75}
+  .conv-tbl th{background:#222220;color:#9c9a90;border-color:rgba(255,255,255,0.1)}
+  .conv-tbl td{border-color:rgba(255,255,255,0.07)}
+  .hi-row td{background:rgba(29,158,117,0.15);color:#5DCAA5}
+  .method-card{background:#242422;border-color:rgba(255,255,255,0.09)}
+  .cmp-stat strong{color:#e0dfd8}
+  footer{color:#888780}
+  .note-box{background:#1e1e1c;border-color:rgba(255,255,255,0.12);color:#9c9a90}
+}
+
+/* ── Header ───────────────────────────── */
+.header{
+  background:linear-gradient(135deg,#1a1a40 0%,#0D47A1 100%);
+  color:#fff;
+  padding:20px 24px 16px;
+}
+.header-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.header h1{font-size:21px;font-weight:600;letter-spacing:-.3px;margin-bottom:6px}
+.header-sub{font-size:13.5px;opacity:.85;line-height:1.6}
+.badge-abn{
+  background:rgba(255,255,255,0.18);
+  border:1px solid rgba(255,255,255,0.3);
+  border-radius:20px;
+  padding:4px 14px;
+  font-size:12px;
+  font-weight:500;
+  white-space:nowrap;
+  align-self:flex-start;
+}
+.why-pill{
+  display:inline-block;
+  background:#C00000;
+  color:#fff;
+  border-radius:6px;
+  padding:2px 10px;
+  font-size:12px;
+  font-weight:600;
+  margin-left:8px;
+  vertical-align:middle;
+}
+
+/* ── Main layout ──────────────────────── */
+.main{max-width:920px;margin:0 auto;padding:20px 16px 40px}
+
+/* ── Why box ──────────────────────────── */
+.why-box{
+  background:#EEEDFE;
+  border:1.5px solid #534AB7;
+  border-radius:12px;
+  padding:14px 18px;
+  font-size:13.5px;
+  color:#26215C;
+  line-height:1.7;
+  margin-bottom:18px;
+}
+.why-box strong{color:#C00000}
+.why-icon{font-size:18px;margin-right:6px;vertical-align:middle}
+
+/* ── Tabs ─────────────────────────────── */
+.tabs{
+  display:flex;
+  border-bottom:1.5px solid rgba(0,0,0,0.1);
+  margin-bottom:20px;
+  overflow-x:auto;
+  gap:0;
+}
+@media(prefers-color-scheme:dark){.tabs{border-bottom-color:rgba(255,255,255,0.12)}}
+
+.tab{
+  padding:10px 18px;
+  font-size:14px;
+  font-weight:500;
+  cursor:pointer;
+  border:none;
+  background:none;
+  color:#73726c;
+  border-bottom:2.5px solid transparent;
+  margin-bottom:-1.5px;
+  white-space:nowrap;
+  transition:color .15s,border-color .15s;
+}
+.tab.active{color:#0D47A1;border-bottom-color:#0D47A1}
+.tab:hover:not(.active){color:#1a1a18}
+
+/* ── Panel ────────────────────────────── */
+.panel{
+  background:#fff;
+  border:0.5px solid rgba(0,0,0,0.1);
+  border-radius:12px;
+  padding:18px 20px;
+  margin-bottom:16px;
+  display:flex;
+  align-items:center;
+  gap:20px;
+  flex-wrap:wrap;
+}
+.ctrl-row{display:flex;align-items:center;gap:10px;font-size:13px;color:#73726c;flex:1;min-width:220px}
+.ctrl-row label{min-width:100px;font-weight:500;white-space:nowrap}
+.ctrl-row input[type=range]{flex:1;accent-color:#0D47A1;cursor:pointer}
+.val-badge{min-width:40px;text-align:right;font-weight:700;color:#0D47A1;font-size:15px}
+
+/* ── Formula box ──────────────────────── */
+.formula-box{
+  background:#f5f5f3;
+  border:0.5px solid rgba(0,0,0,0.12);
+  border-radius:8px;
+  padding:11px 16px;
+  font-family:'Consolas','Courier New',monospace;
+  font-size:13.5px;
+  margin-bottom:14px;
+  color:#1a1a18;
+  overflow-x:auto;
+  line-height:1.7;
+}
+
+/* ── Canvas ───────────────────────────── */
+canvas{
+  display:block;
+  width:100%;
+  border-radius:10px;
+  border:0.5px solid rgba(0,0,0,0.1);
+  background:#fff;
+  margin-bottom:14px;
+}
+
+/* ── Stat cards ───────────────────────── */
+.stats-row{
+  display:grid;
+  grid-template-columns:repeat(4,1fr);
+  gap:10px;
+  margin-bottom:18px;
+}
+@media(max-width:520px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+
+.stat-card{
+  background:#fff;
+  border:0.5px solid rgba(0,0,0,0.1);
+  border-radius:10px;
+  padding:12px 10px 9px;
+  text-align:center;
+}
+.stat-val{font-size:15px;font-weight:600;letter-spacing:-.2px;color:#1a1a18;font-family:'Consolas',monospace}
+.stat-val.blue{color:#0D47A1}
+.stat-val.green{color:#0F6E56}
+.stat-val.red{color:#C00000}
+.stat-val.gray{color:#73726c}
+@media(prefers-color-scheme:dark){
+  .stat-val{color:#e0dfd8}
+  .stat-val.blue{color:#85B7EB}
+  .stat-val.green{color:#5DCAA5}
+}
+.stat-lbl{font-size:11px;color:#73726c;margin-top:3px}
+
+/* ── Algorithm ────────────────────────── */
+.algo-box{
+  background:#EAF3DE;
+  border:1.5px solid #3B6D11;
+  border-radius:10px;
+  padding:16px 20px;
+  font-family:'Consolas','Courier New',monospace;
+  font-size:13px;
+  line-height:2;
+  margin-bottom:16px;
+  color:#173404;
+  overflow-x:auto;
+}
+.algo-box .kw{color:#0D47A1;font-weight:700}
+.algo-box .num{color:#2E7D32}
+.algo-box .cmt{color:#888780;font-style:italic}
+.algo-box .fn{font-weight:700}
+.tdol-sep{margin-top:10px;border-top:1px solid rgba(59,109,17,0.3);padding-top:10px}
+.tdol-sep table{border-collapse:collapse;font-size:12.5px}
+.tdol-sep td{padding:1px 28px 1px 0}
+.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:4px}
+
+/* ── Convergence table ────────────────── */
+.section-lbl{font-size:12px;font-weight:500;color:#73726c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+
+.conv-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid rgba(0,0,0,0.1)}
+.conv-tbl th{background:#f5f5f3;padding:9px 14px;text-align:right;font-weight:500;color:#73726c;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:12px}
+.conv-tbl th:first-child{text-align:left}
+.conv-tbl td{padding:7px 14px;text-align:right;border-bottom:0.5px solid rgba(0,0,0,0.06);font-family:'Consolas',monospace;font-size:12px}
+.conv-tbl td:first-child{text-align:left;font-family:system-ui,sans-serif;font-weight:600;font-size:13px}
+.conv-tbl tr:last-child td{border-bottom:none}
+.hi-row td{background:rgba(13,71,161,0.07);color:#0D47A1;font-weight:700}
+@media(prefers-color-scheme:dark){
+  .conv-tbl{background:#222220;border-color:rgba(255,255,255,0.1)}
+  .hi-row td{background:rgba(29,158,117,0.15);color:#5DCAA5}
+}
+
+/* ── Compare ──────────────────────────── */
+.cmp-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+@media(max-width:540px){.cmp-grid{grid-template-columns:1fr}}
+
+.method-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:10px;overflow:hidden}
+.method-hdr{padding:10px 14px;font-size:13px;font-weight:600;color:#fff}
+.method-body{padding:10px 14px 12px}
+.method-body canvas{margin:0;border-radius:6px;border:0.5px solid rgba(0,0,0,0.08)}
+.cmp-stat{font-size:12.5px;margin-top:8px;color:#73726c;line-height:1.8}
+.cmp-stat strong{font-size:14px;font-family:'Consolas',monospace;color:#1a1a18}
+
+/* ── Note box ─────────────────────────── */
+.note-box{
+  background:#f9f9f7;
+  border:0.5px solid rgba(0,0,0,0.1);
+  border-radius:8px;
+  padding:10px 14px;
+  font-size:12.5px;
+  color:#73726c;
+  line-height:1.7;
+  margin-bottom:14px;
+}
+
+/* ── Compare bar chart ────────────────── */
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:12.5px}
+.bar-label{min-width:160px;color:#73726c;font-weight:500}
+.bar-track{flex:1;background:rgba(0,0,0,0.07);border-radius:4px;height:18px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .4s ease;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:600;color:#fff}
+@media(prefers-color-scheme:dark){
+  .bar-track{background:rgba(255,255,255,0.1)}
+}
+
+footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-height:1.8}
+</style>
+</head>
+<body>
+
+<!-- ═══ HEADER ═══════════════════════════════════ -->
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Intégration numérique — f(x) = e<sup>−x²</sup> <span class="why-pill">Fil rouge du cours</span></h1>
+      <div class="header-sub">
+        ∫₀¹ e<sup>−x²</sup> dx n'a pas de primitive — on ne peut pas la calculer exactement.<br>
+        C'est précisément pourquoi les méthodes numériques existent.
+      </div>
+    </div>
+    <div class="badge-abn">ABN Academy — 4SI</div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- ═══ WHY BOX ═══ -->
+  <div class="why-box">
+    <strong>Pourquoi f(x) = e<sup>−x²</sup> ?</strong><br>
+    Cette fonction n'admet <strong>aucune primitive exprimable</strong> avec les fonctions usuelles.
+    Impossible donc de calculer l'aire exacte par le théorème fondamental de l'analyse.
+    On est <em>obligé</em> d'approcher — c'est la motivation réelle de tout ce chapitre.
+    La valeur vraie est ∫₀¹ e<sup>−x²</sup> dx = √π/2 × erf(1) ≈ <strong>0.746824...</strong>
+  </div>
+
+  <!-- ═══ TABS ═══ -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('gauche',this)">◧ Rectangles gauche</button>
+    <button class="tab" onclick="switchTab('droite',this)">◨ Rectangles droite</button>
+    <button class="tab" onclick="switchTab('milieu',this)">▣ Rectangles milieu</button>
+    <button class="tab" onclick="switchTab('trapeze',this)">⟠ Trapèzes</button>
+    <button class="tab" onclick="switchTab('comparer',this)">⊞ Comparer les 4</button>
+  </div>
+
+  <!-- Tab containers -->
+  <div id="tab-gauche"></div>
+  <div id="tab-droite" style="display:none"></div>
+  <div id="tab-milieu" style="display:none"></div>
+  <div id="tab-trapeze" style="display:none"></div>
+  <div id="tab-comparer" style="display:none"></div>
+
+  <footer>
+    ABN Academy &nbsp;·&nbsp; 4SI &nbsp;·&nbsp; Algorithmes d'approximation<br>
+    f(x) = e<sup>−x²</sup> &nbsp;|&nbsp; Valeur exacte ≈ 0.74682413... &nbsp;|&nbsp;
+    Rectangles : O(h) &nbsp;·&nbsp; Milieu & Trapèzes : O(h²)
+  </footer>
+</div>
+
+<script>
+const PI   = Math.PI;
+const f    = x => Math.exp(-x*x);
+const A    = 0, B = 1;
+const EXACT = 0.7468241328124270; // sqrt(pi)/2 * erf(1)
+
+const METHODS = {
+  gauche:  { label:'Rectangles à gauche',  color:'#185FA5', order:'O(h)',  desc:'x ← a',       calc:(n)=>calcRect(n,'gauche') },
+  droite:  { label:'Rectangles à droite',  color:'#3B6D11', order:'O(h)',  desc:'x ← a + h',   calc:(n)=>calcRect(n,'droite') },
+  milieu:  { label:'Rectangles au milieu', color:'#854F0B', order:'O(h²)', desc:'x ← a + h/2', calc:(n)=>calcRect(n,'milieu') },
+  trapeze: { label:'Trapèzes',             color:'#C00000', order:'O(h²)', desc:'bornes + Σ×2', calc:(n)=>calcTrapeze(n) },
+};
+
+function calcRect(n, type) {
+  const h=(B-A)/n; let S=0;
+  for(let i=0;i<n;i++){
+    const xi = A+i*h;
+    if(type==='gauche')  S+=f(xi);
+    else if(type==='droite') S+=f(xi+h);
+    else S+=f(xi+h/2);
+  }
+  return S*h;
+}
+function calcTrapeze(n){
+  const h=(B-A)/n; let S=f(A)+f(B);
+  for(let i=1;i<n;i++) S+=2*f(A+i*h);
+  return S*h/2;
+}
+
+const STATE = { cur:'gauche', n:{gauche:6,droite:6,milieu:6,trapeze:6,comparer:8} };
+
+/* ════════════════════════════════════
+   DRAW MAIN CANVAS
+════════════════════════════════════ */
+function draw(cvs, method, n) {
+  const dpr = devicePixelRatio||1;
+  const Wl  = cvs.offsetWidth||700;
+  const Hl  = 280;
+  cvs.width  = Wl*dpr; cvs.height = Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx  = cvs.getContext('2d'); ctx.scale(dpr,dpr);
+
+  const isDark = matchMedia('(prefers-color-scheme:dark)').matches;
+  const col    = METHODS[method].color;
+  const pad    = {l:52,r:18,t:26,b:40};
+  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
+
+  const toX = v => pad.l + (v-A)/(B-A)*gW;
+  const toY = v => pad.t + (1-v/1.08)*gH;  // y range 0..1.08
+  const y0  = toY(0);
+
+  const rgba=(hex,a)=>{const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`};
+  const gridC  = isDark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
+  const axC    = isDark?'rgba(255,255,255,0.3)' :'rgba(0,0,0,0.35)';
+  const txtC   = isDark?'#9c9a90':'#73726c';
+
+  ctx.clearRect(0,0,Wl,Hl);
+
+  // Grid
+  ctx.strokeStyle=gridC; ctx.lineWidth=0.5;
+  [0.25,0.5,0.75,1.0].forEach(v=>{ctx.beginPath();ctx.moveTo(pad.l,toY(v));ctx.lineTo(pad.l+gW,toY(v));ctx.stroke()});
+
+  const h=(B-A)/n;
+
+  // Shapes
+  for(let i=0;i<n;i++){
+    const xi=A+i*h, xi1=A+(i+1)*h;
+    ctx.fillStyle  =rgba(col,isDark?.3:.18);
+    ctx.strokeStyle=rgba(col,isDark?.9:.7);
+    ctx.lineWidth=0.9;
+
+    if(method==='trapeze'){
+      const fy0=f(xi), fy1=f(xi1);
+      ctx.beginPath();
+      ctx.moveTo(toX(xi),y0);ctx.lineTo(toX(xi),toY(fy0));
+      ctx.lineTo(toX(xi1),toY(fy1));ctx.lineTo(toX(xi1),y0);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // top line
+      ctx.strokeStyle=col; ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.moveTo(toX(xi),toY(fy0)); ctx.lineTo(toX(xi1),toY(fy1)); ctx.stroke();
+    } else {
+      let fy;
+      if(method==='gauche')  fy=f(xi);
+      else if(method==='droite') fy=f(xi1);
+      else fy=f(xi+h/2);
+      const ry=toY(fy), rh=y0-ry, rw=toX(xi1)-toX(xi);
+      ctx.fillRect(toX(xi),ry,rw,rh);
+      ctx.strokeRect(toX(xi),ry,rw,rh);
+      // highlighted point
+      ctx.fillStyle=col;
+      let px; if(method==='gauche')px=toX(xi);else if(method==='droite')px=toX(xi1);else px=toX(xi+h/2);
+      ctx.beginPath(); ctx.arc(px,toY(fy),4,0,2*PI); ctx.fill();
+    }
+  }
+
+  // Area shading under curve (exact)
+  ctx.fillStyle=rgba('#0D47A1',isDark?.06:.04);
+  ctx.beginPath();
+  ctx.moveTo(toX(A),y0);
+  for(let px=0;px<=gW;px++){const xv=A+(px/gW)*(B-A);ctx.lineTo(toX(xv),toY(f(xv)))}
+  ctx.lineTo(toX(B),y0); ctx.closePath(); ctx.fill();
+
+  // Curve
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.75)':'rgba(20,20,20,0.8)'; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  for(let px=0;px<=gW;px++){
+    const xv=A+(px/gW)*(B-A);
+    px===0?ctx.moveTo(toX(xv),toY(f(xv))):ctx.lineTo(toX(xv),toY(f(xv)));
+  }
+  ctx.stroke();
+
+  // Axes
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t-4);ctx.lineTo(pad.l,y0+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l-4,y0);ctx.lineTo(pad.l+gW+4,y0);ctx.stroke();
+
+  // X labels
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [0,0.25,0.5,0.75,1].forEach(v=>ctx.fillText(v.toFixed(2),toX(v),y0+6));
+
+  // Y labels
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  [0.25,0.5,0.75,1.0].forEach(v=>ctx.fillText(v.toFixed(2),pad.l-7,toY(v)));
+
+  // f(x) label
+  ctx.fillStyle=isDark?'rgba(255,255,255,0.5)':'rgba(0,0,0,0.35)';
+  ctx.font='italic 12px system-ui'; ctx.textAlign='left';
+  ctx.fillText('f(x) = e⁻ˣ²',pad.l+4,pad.t+4);
+
+  // n label
+  ctx.fillStyle=col; ctx.font='600 12px system-ui'; ctx.textAlign='right';
+  ctx.fillText(`n = ${n}   h = ${(1/n).toFixed(4)}`,pad.l+gW-4,pad.t+4);
+
+  // Exact value line
+  ctx.strokeStyle=rgba('#0D47A1',0.4); ctx.lineWidth=1; ctx.setLineDash([5,4]);
+  const eyVal=EXACT;
+  ctx.beginPath();ctx.moveTo(pad.l,toY(eyVal));ctx.lineTo(pad.l+gW,toY(eyVal));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=rgba('#0D47A1',isDark?0.7:0.6);
+  ctx.font='11px system-ui'; ctx.textAlign='left';
+  ctx.fillText('Valeur exacte ≈ 0.7468',pad.l+4,toY(eyVal)-8);
+}
+
+/* ════════════════════════════════════
+   MINI CANVAS (comparateur)
+════════════════════════════════════ */
+function drawMini(cvs, method, n){
+  const dpr=devicePixelRatio||1;
+  const Wl=cvs.offsetWidth||400, Hl=160;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const col=METHODS[method].color;
+  const pad={l:8,r:6,t:8,b:6};
+  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
+  const toX=v=>pad.l+(v-A)/(B-A)*gW;
+  const toY=v=>pad.t+(1-v/1.08)*gH;
+  const y0=toY(0);
+  const h=(B-A)/n;
+  const rgba=(hex,a)=>{const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`};
+
+  ctx.clearRect(0,0,Wl,Hl);
+
+  for(let i=0;i<n;i++){
+    const xi=A+i*h, xi1=A+(i+1)*h;
+    ctx.fillStyle=rgba(col,isDark?.32:.2);
+    ctx.strokeStyle=rgba(col,isDark?.85:.65);
+    ctx.lineWidth=0.7;
+    if(method==='trapeze'){
+      const fy0=f(xi),fy1=f(xi1);
+      ctx.beginPath();ctx.moveTo(toX(xi),y0);ctx.lineTo(toX(xi),toY(fy0));ctx.lineTo(toX(xi1),toY(fy1));ctx.lineTo(toX(xi1),y0);ctx.closePath();ctx.fill();ctx.stroke();
+    } else {
+      let fy;if(method==='gauche')fy=f(xi);else if(method==='droite')fy=f(xi1);else fy=f(xi+h/2);
+      const ry=toY(fy),rh=y0-ry,rw=toX(xi1)-toX(xi);
+      ctx.fillRect(toX(xi),ry,rw,rh);ctx.strokeRect(toX(xi),ry,rw,rh);
+    }
+  }
+
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.7)':'rgba(0,0,0,0.75)'; ctx.lineWidth=1.8;
+  ctx.beginPath();
+  for(let px=0;px<=gW;px++){const xv=A+(px/gW)*(B-A);px===0?ctx.moveTo(toX(xv),toY(f(xv))):ctx.lineTo(toX(xv),toY(f(xv)))}
+  ctx.stroke();
+
+  ctx.strokeStyle=rgba('#0D47A1',0.45); ctx.lineWidth=1; ctx.setLineDash([4,3]);
+  ctx.beginPath();ctx.moveTo(pad.l,toY(EXACT));ctx.lineTo(pad.l+gW,toY(EXACT));ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/* ════════════════════════════════════
+   BUILD A SINGLE METHOD TAB
+════════════════════════════════════ */
+const INFOS = {
+  gauche: `La hauteur de chaque rectangle est <strong>f(xᵢ)</strong> — le bord gauche. Pour e<sup>−x²</sup> qui est strictement décroissante sur [0,1], cette méthode <strong>sur-estime</strong> systématiquement l'intégrale. Initialisation : <code>x ← a</code>.`,
+  droite: `La hauteur est <strong>f(xᵢ₊₁)</strong> — le bord droit. Pour e<sup>−x²</sup> décroissante, cette méthode <strong>sous-estime</strong> systématiquement. Les erreurs de gauche et droite se compensent si on les moyenne. Initialisation : <code>x ← a + h</code>.`,
+  milieu: `La hauteur est <strong>f(xᵢ + h/2)</strong> — le point central. Pour une fonction régulière, l'erreur de sur-estimation d'un côté compense celle de l'autre. Convergence en <strong>O(h²)</strong> — deux fois plus rapide que gauche/droite.`,
+  trapeze:`On relie les points <strong>(xᵢ, f(xᵢ))</strong> et <strong>(xᵢ₊₁, f(xᵢ₊₁))</strong> par un segment. C'est la moyenne des méthodes gauche et droite. Convergence en <strong>O(h²)</strong>. Pour e<sup>−x²</sup> convexe sur [0,1], les trapèzes <em>sous-estiment</em> légèrement.`,
+};
+
+const FORMULAS = {
+  gauche:  `S = h × [f(0) + f(h) + f(2h) + ... + f((n-1)h)]   [init : x ← a = 0]`,
+  droite:  `S = h × [f(h) + f(2h) + f(3h) + ... + f(nh)]      [init : x ← a + h]`,
+  milieu:  `S = h × [f(h/2) + f(3h/2) + ... + f((2n-1)h/2)]   [init : x ← a + h/2]`,
+  trapeze: `S = (h/2) × [f(0) + 2f(h) + 2f(2h) + ... + 2f((n-1)h) + f(1)]`,
+};
+
+const ALGOS = {
+  gauche: `<span class="kw">Fonction</span> <span class="fn">Rect_Gauche</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
+<span class="kw">DEBUT</span>
+    h ← (b - a) / n
+    S ← <span class="num">0</span>
+    x ← a  <span class="cmt">{ bord gauche du 1er intervalle }</span>
+    <span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n <span class="kw">Faire</span>
+        S ← S + f(x)
+        x ← x + h
+    <span class="kw">Fin Pour</span>
+    <span class="kw">Retourner</span> S × h
+<span class="kw">FIN</span>`,
+  droite: `<span class="kw">Fonction</span> <span class="fn">Rect_Droite</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
+<span class="kw">DEBUT</span>
+    h ← (b - a) / n
+    S ← <span class="num">0</span>
+    x ← a + h  <span class="cmt">{ bord droit du 1er intervalle }</span>
+    <span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n <span class="kw">Faire</span>
+        S ← S + f(x)
+        x ← x + h
+    <span class="kw">Fin Pour</span>
+    <span class="kw">Retourner</span> S × h
+<span class="kw">FIN</span>`,
+  milieu: `<span class="kw">Fonction</span> <span class="fn">Rect_Milieu</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
+<span class="kw">DEBUT</span>
+    h ← (b - a) / n
+    S ← <span class="num">0</span>
+    x ← a + h / <span class="num">2</span>  <span class="cmt">{ centre du 1er intervalle }</span>
+    <span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n <span class="kw">Faire</span>
+        S ← S + f(x)
+        x ← x + h
+    <span class="kw">Fin Pour</span>
+    <span class="kw">Retourner</span> S × h
+<span class="kw">FIN</span>`,
+  trapeze:`<span class="kw">Fonction</span> <span class="fn">Aire_Trapeze</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span>
+<span class="kw">DEBUT</span>
+    h ← (b - a) / n
+    S ← f(a) + f(b)  <span class="cmt">{ bornes : contribuent une seule fois }</span>
+    <span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n - <span class="num">1</span> <span class="kw">Faire</span>
+        S ← S + <span class="num">2</span> × f(a + i × h)
+    <span class="kw">Fin Pour</span>
+    <span class="kw">Retourner</span> S × h / <span class="num">2</span>
+<span class="kw">FIN</span>`,
+};
+
+const TDOL = {
+  gauche:  [{o:'h, S, x',t:'Réel'},{o:'i',t:'Entier'},{o:'f',t:'Fonction'}],
+  droite:  [{o:'h, S, x',t:'Réel'},{o:'i',t:'Entier'},{o:'f',t:'Fonction'}],
+  milieu:  [{o:'h, S, x',t:'Réel'},{o:'i',t:'Entier'},{o:'f',t:'Fonction'}],
+  trapeze: [{o:'h, S',t:'Réel'},{o:'i',t:'Entier'},{o:'f',t:'Fonction'}],
+};
+
+function buildTab(method){
+  const el=document.getElementById('tab-'+method);
+  if(el.dataset.built) return; el.dataset.built='1';
+
+  const tdolRows=TDOL[method].map(r=>`<tr><td>${r.o}</td><td>${r.t}</td></tr>`).join('');
+
+  el.innerHTML=`
+    <div class="panel">
+      <div class="ctrl-row">
+        <label>Subdivisions n :</label>
+        <input type="range" id="n-${method}" min="1" max="50" value="${STATE.n[method]}"
+               oninput="changeN('${method}',+this.value)">
+        <span class="val-badge" id="nv-${method}">${STATE.n[method]}</span>
+      </div>
+      <div style="font-size:13px;color:#73726c">
+        h = <strong id="hv-${method}" style="color:#0D47A1">${(1/STATE.n[method]).toFixed(5)}</strong>
+        &nbsp;·&nbsp; Ordre de convergence : <strong style="color:#C00000">${METHODS[method].order}</strong>
+      </div>
+    </div>
+
+    <div class="note-box" id="info-${method}">${INFOS[method]}</div>
+    <div class="formula-box" id="fml-${method}">${FORMULAS[method]}</div>
+    <canvas id="cvs-${method}" height="280"></canvas>
+
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val blue" id="sv-a-${method}">—</div><div class="stat-lbl">Aire calculée</div></div>
+      <div class="stat-card"><div class="stat-val green">0.74682413</div><div class="stat-lbl">Valeur exacte</div></div>
+      <div class="stat-card"><div class="stat-val red" id="sv-e-${method}">—</div><div class="stat-lbl">Erreur absolue</div></div>
+      <div class="stat-card"><div class="stat-val gray" id="sv-p-${method}">—</div><div class="stat-lbl">Erreur %</div></div>
+    </div>
+
+    <div class="section-lbl">Algorithme — conventions ABN</div>
+    <div class="algo-box">
+      ${ALGOS[method].replace(/\n/g,'<br>').replace(/    /g,'&nbsp;&nbsp;&nbsp;&nbsp;')}
+      <div class="tdol-sep">
+        <table><tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
+        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        ${tdolRows}</table>
+      </div>
+    </div>
+
+    <div class="section-lbl">Tableau de convergence vers ${EXACT.toFixed(10)}</div>
+    <table class="conv-tbl">
+      <thead><tr><th>n</th><th>Aire approchée</th><th>Erreur absolue</th><th>Gain (÷ erreur prec.)</th></tr></thead>
+      <tbody id="tbl-${method}"></tbody>
+    </table>
+  `;
+
+  refreshTab(method);
+}
+
+function refreshTab(method){
+  const n=STATE.n[method];
+  const area=METHODS[method].calc(n);
+  const err=Math.abs(area-EXACT);
+  const pct=err/EXACT*100;
+
+  const s=id=>document.getElementById(id);
+  s('nv-'+method).textContent=n;
+  s('hv-'+method).textContent=(1/n).toFixed(5);
+  s('sv-a-'+method).textContent=area.toFixed(8);
+  s('sv-e-'+method).textContent=err.toFixed(8);
+  s('sv-p-'+method).textContent=pct.toFixed(4)+'%';
+
+  const cvs=s('cvs-'+method);
+  if(cvs) draw(cvs,method,n);
+
+  // Convergence table
+  const ns=[2,4,8,16,32,64,128,256];
+  let prevErr=null, html='';
+  ns.forEach(nv=>{
+    const a2=METHODS[method].calc(nv);
+    const e2=Math.abs(a2-EXACT);
+    const gain=prevErr?(prevErr/e2).toFixed(2)+'×':'—';
+    prevErr=e2;
+    const hi=nv===n?' class="hi-row"':'';
+    html+=`<tr${hi}><td>n = ${nv}</td><td>${a2.toFixed(10)}</td><td>${e2.toFixed(10)}</td><td>${gain}</td></tr>`;
+  });
+  s('tbl-'+method).innerHTML=html;
+}
+
+function changeN(method,n){STATE.n[method]=n;refreshTab(method)}
+
+/* ════════════════════════════════════
+   COMPARE TAB
+════════════════════════════════════ */
+function buildCompare(){
+  const el=document.getElementById('tab-comparer');
+  if(el.dataset.built) return; el.dataset.built='1';
+
+  el.innerHTML=`
+    <div class="panel">
+      <div class="ctrl-row">
+        <label>Subdivisions n :</label>
+        <input type="range" id="n-comparer" min="2" max="30" value="8" oninput="refreshCompare(+this.value)">
+        <span class="val-badge" id="nv-comparer">8</span>
+      </div>
+      <div style="font-size:13px;color:#73726c">
+        f(x) = e<sup>−x²</sup> sur [0, 1] &nbsp;·&nbsp; Valeur exacte ≈ <strong>0.74682413...</strong>
+      </div>
+    </div>
+
+    <div class="cmp-grid">
+      ${Object.entries(METHODS).map(([m,md])=>`
+        <div class="method-card">
+          <div class="method-hdr" style="background:${md.color}">${md.label} &nbsp;<span style="opacity:.75;font-weight:400;font-size:11px">${md.order}</span></div>
+          <div class="method-body">
+            <canvas id="mini-${m}" height="160"></canvas>
+            <div class="cmp-stat">
+              Aire ≈ <strong id="c-aire-${m}">—</strong><br>
+              Erreur : <strong id="c-err-${m}">—</strong>
+              &nbsp;<span style="color:#73726c" id="c-pct-${m}"></span>
+            </div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="section-lbl">Comparaison des erreurs — même n</div>
+    <div id="bars" style="margin-bottom:16px"></div>
+
+    <table class="conv-tbl">
+      <thead><tr>
+        <th>Méthode</th><th>Aire calculée</th><th>Erreur absolue</th><th>Erreur %</th><th>Ordre</th>
+      </tr></thead>
+      <tbody id="tbl-cmp"></tbody>
+    </table>
+
+    <div class="note-box" style="margin-top:14px">
+      <strong>Observation clé :</strong> Doublez n — l'erreur des rectangles gauche/droite est divisée par ~2 (O(h)),
+      celle du milieu et des trapèzes par ~4 (O(h²)). Le milieu et les trapèzes sont donc bien plus efficaces
+      pour la même valeur de n.
+    </div>
+  `;
+  refreshCompare(8);
+}
+
+function refreshCompare(n){
+  n=n||+document.getElementById('n-comparer').value;
+  document.getElementById('nv-comparer').textContent=n;
+
+  const results={};
+  Object.keys(METHODS).forEach(m=>{
+    const area=METHODS[m].calc(n);
+    const err=Math.abs(area-EXACT);
+    results[m]={area,err,pct:err/EXACT*100};
+    const cvs=document.getElementById('mini-'+m);
+    if(cvs) drawMini(cvs,m,n);
+    const s=id=>document.getElementById(id);
+    if(s('c-aire-'+m)) s('c-aire-'+m).textContent=area.toFixed(8);
+    if(s('c-err-'+m))  s('c-err-'+m).textContent=err.toFixed(8);
+    if(s('c-pct-'+m))  s('c-pct-'+m).textContent='('+results[m].pct.toFixed(3)+'%)';
+  });
+
+  // Bar chart
+  const maxErr=Math.max(...Object.values(results).map(r=>r.err));
+  const barsEl=document.getElementById('bars');
+  if(barsEl){
+    barsEl.innerHTML=Object.entries(results).map(([m,r])=>{
+      const w=Math.max(2,(r.err/maxErr)*100);
+      return `<div class="bar-row">
+        <div class="bar-label">${METHODS[m].label}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${METHODS[m].color}">
+          ${w>20?r.err.toFixed(6):''}
+        </div></div>
+        <div style="min-width:80px;font-size:12px;font-family:monospace;color:${METHODS[m].color}">${r.err.toFixed(6)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  // Table
+  const tbl=document.getElementById('tbl-cmp');
+  if(tbl){
+    tbl.innerHTML=Object.entries(results).map(([m,r])=>`
+      <tr>
+        <td style="color:${METHODS[m].color}">${METHODS[m].label}</td>
+        <td>${r.area.toFixed(10)}</td>
+        <td>${r.err.toFixed(10)}</td>
+        <td>${r.pct.toFixed(5)}%</td>
+        <td><strong style="color:${METHODS[m].color}">${METHODS[m].order}</strong></td>
+      </tr>`).join('');
+  }
+}
+
+/* ════════════════════════════════════
+   SWITCH TAB
+════════════════════════════════════ */
+function switchTab(name,btn){
+  document.querySelectorAll('[id^="tab-"]').forEach(el=>el.style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+  STATE.cur=name;
+  if(name==='comparer') buildCompare();
+  else buildTab(name);
+}
+
+window.addEventListener('resize',()=>{
+  const m=STATE.cur;
+  if(m&&m!=='comparer') refreshTab(m);
+  else if(m==='comparer') refreshCompare();
+});
+
+buildTab('gauche');
+</script>
+</body>
+</html>

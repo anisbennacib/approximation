@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calcul de π — Séries d'Euler & Leibniz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
+@media(prefers-color-scheme:dark){
+  body{background:#1c1c1a;color:#e0dfd8}
+  .panel{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
+  .tab{color:#9c9a90}.tab.active{color:#fff;border-bottom-color:#0F6E56}
+  .tab:hover:not(.active){color:#e0dfd8}
+  .algo-box{background:#1a2a1a;border-color:#3B6D11;color:#9FE1CB}
+  .algo-box .kw{color:#5DCAA5}.algo-box .num{color:#EF9F27}.algo-box .cmt{color:#888780}
+  canvas{background:#1e1e1c;border-color:rgba(255,255,255,0.1)}
+  .stat-card{background:#222220;border-color:rgba(255,255,255,0.08)}
+  .info-box{background:#0a1a0a;border-color:#3B6D11;color:#C0DD97}
+  .iter-tbl th{background:#222220;color:#9c9a90;border-color:rgba(255,255,255,0.1)}
+  .iter-tbl td{border-color:rgba(255,255,255,0.07)}
+  .hi-row td{background:rgba(15,110,86,0.2);color:#5DCAA5}
+  input[type=range]{accent-color:#0F6E56}
+  select{background:#2a2a28;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
+}
+.header{background:linear-gradient(135deg,#04342C,#0F6E56);color:#fff;padding:20px 24px 16px}
+.header h1{font-size:20px;font-weight:600;margin-bottom:5px}
+.header p{font-size:13px;opacity:.85;line-height:1.6}
+.badge{background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:500}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+.tabs{display:flex;border-bottom:1.5px solid rgba(0,0,0,0.1);margin-bottom:20px;overflow-x:auto}
+@media(prefers-color-scheme:dark){.tabs{border-bottom-color:rgba(255,255,255,0.12)}}
+.tab{padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:#73726c;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;white-space:nowrap;transition:color .15s}
+.tab.active{color:#0F6E56;border-bottom-color:#0F6E56}
+.tab:hover:not(.active){color:#1a1a18}
+.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ctrl-row{display:flex;align-items:center;gap:10px;font-size:13px;color:#73726c;flex:1;min-width:180px}
+.ctrl-row label{min-width:90px;font-weight:500;white-space:nowrap}
+.ctrl-row input[type=range]{flex:1;cursor:pointer}
+.val-badge{min-width:50px;text-align:right;font-weight:700;color:#0F6E56;font-size:14px}
+.info-box{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#173404;line-height:1.7;margin-bottom:14px}
+.info-box strong{color:#C00000}
+canvas{display:block;width:100%;border-radius:10px;border:0.5px solid rgba(0,0,0,0.1);background:#fff;margin-bottom:14px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:520px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:10px;padding:11px 10px 9px;text-align:center}
+.stat-val{font-size:14px;font-weight:600;color:#1a1a18;font-family:'Consolas',monospace}
+.stat-val.green{color:#0F6E56}.stat-val.red{color:#C00000}.stat-val.blue{color:#0D47A1}
+@media(prefers-color-scheme:dark){.stat-val{color:#e0dfd8}.stat-val.green{color:#5DCAA5}}
+.stat-lbl{font-size:11px;color:#73726c;margin-top:3px}
+.section-lbl{font-size:12px;font-weight:500;color:#73726c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.algo-box{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:16px 20px;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:2;margin-bottom:16px;color:#173404;overflow-x:auto}
+.algo-box .kw{color:#0D47A1;font-weight:700}.algo-box .num{color:#2E7D32}.algo-box .cmt{color:#888780;font-style:italic}.algo-box .fn{font-weight:700}
+.tdol-sep{margin-top:10px;border-top:1px solid rgba(59,109,17,0.3);padding-top:10px}
+.tdol-sep table{border-collapse:collapse;font-size:12.5px}
+.tdol-sep td{padding:1px 28px 1px 0}
+.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:4px}
+.iter-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid rgba(0,0,0,0.1)}
+.iter-tbl th{background:#f5f5f3;padding:9px 14px;text-align:right;font-weight:500;color:#73726c;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:12px}
+.iter-tbl th:first-child{text-align:left}
+.iter-tbl td{padding:7px 14px;text-align:right;border-bottom:0.5px solid rgba(0,0,0,0.06);font-family:'Consolas',monospace;font-size:12px}
+.iter-tbl td:first-child{text-align:left;font-family:system-ui,sans-serif;font-weight:600}
+.iter-tbl tr:last-child td{border-bottom:none}
+.hi-row td{background:rgba(15,110,86,0.07);color:#0F6E56;font-weight:700}
+@media(prefers-color-scheme:dark){.iter-tbl{background:#222220;border-color:rgba(255,255,255,0.1)}}
+.pi-display{font-size:32px;font-weight:700;font-family:'Consolas',monospace;color:#0F6E56;text-align:center;padding:16px;letter-spacing:2px}
+.pi-digits span{color:#C00000}
+footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Calcul de π — Séries d'Euler & Leibniz</h1>
+      <p>Deux formules mathématiques différentes pour approcher la même constante π.</p>
+    </div>
+    <div class="badge">ABN Academy — 4SI</div>
+  </div>
+</div>
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('euler',this)">Série d'Euler (Ex4)</button>
+    <button class="tab" onclick="switchTab('leibniz',this)">Série de Leibniz (Ex5)</button>
+    <button class="tab" onclick="switchTab('compare',this)">Comparaison</button>
+  </div>
+  <div id="tab-euler"></div>
+  <div id="tab-leibniz" style="display:none"></div>
+  <div id="tab-compare" style="display:none"></div>
+  <footer>ABN Academy · 4SI · Algorithmes d'approximation<br>
+  π ≈ 3.14159265358979323846...<br>
+  Euler converge en O(1/n²) — Leibniz converge en O(1/n) — Euler est ~n fois plus rapide.</footer>
+</div>
+<script>
+const PI = Math.PI;
+const PI_STR = '3.14159265358979323846';
+
+function eulerPi(eps){
+  let S2=1, i=2, iter=1;
+  while(true){
+    const S1=S2;
+    S2=S1+1/(i*i);
+    iter++;
+    i++;
+    if(Math.abs(Math.sqrt(6*S2)-Math.sqrt(6*S1))<=eps) break;
+    if(iter>200000) break;
+  }
+  return {pi:Math.sqrt(6*S2),iter,S:S2};
+}
+
+function leibnizPi(eps){
+  let S2=1, i=3, signe=-1, iter=1;
+  while(true){
+    const S1=S2;
+    S2=S1+signe/i;
+    i+=2; signe=-signe; iter++;
+    if(Math.abs(4*S2-4*S1)<=eps) break;
+    if(iter>5000000) break;
+  }
+  return {pi:4*S2,iter};
+}
+
+/* ─── EULER TAB ─────────────────────────── */
+function buildEuler(){
+  const el=document.getElementById('tab-euler');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Formule d'Euler :</strong> π²/6 = 1 + 1/4 + 1/9 + 1/16 + ... = Σ 1/k²<br>
+      On accumule les termes jusqu'à ce que deux valeurs successives de π différent de moins de ε.
+      Cette série converge en <strong>O(1/n²)</strong>.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>Précision ε :</label>
+        <input type="range" id="eps-euler" min="1" max="8" value="4" step="1" oninput="refreshEuler(epsEuler[+this.value])">
+        <span class="val-badge" id="epv-euler">0.0001</span>
+      </div>
+    </div>
+    <div class="pi-display" id="pi-euler-disp">π ≈ <span>3.14...</span></div>
+    <canvas id="cvs-euler" height="260"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val green" id="se-pi">—</div><div class="stat-lbl">π calculé</div></div>
+      <div class="stat-card"><div class="stat-val">3.14159265</div><div class="stat-lbl">π exact</div></div>
+      <div class="stat-card"><div class="stat-val red" id="se-err">—</div><div class="stat-lbl">Erreur</div></div>
+      <div class="stat-card"><div class="stat-val blue" id="se-iter">—</div><div class="stat-lbl">Termes utilisés</div></div>
+    </div>
+    <div class="section-lbl">Algorithme ABN — Pi_Euler</div>
+    <div class="algo-box">
+<span class="kw">Fonction</span> <span class="fn">Pi_Euler</span> (Epsilon : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
+<span class="kw">DEBUT</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;S ← <span class="num">1</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;i ← <span class="num">2</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sp ← S<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S ← Sp + <span class="num">1</span> / (i × i)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i ← i + <span class="num">1</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(RacineCarrée(<span class="num">6</span>×S) - RacineCarrée(<span class="num">6</span>×Sp)) ≤ Epsilon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> RacineCarrée(<span class="num">6</span> × S)<br>
+<span class="kw">FIN</span>
+      <div class="tdol-sep"><table>
+        <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
+        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td>S, Sp</td><td>Réel</td></tr>
+        <tr><td>i</td><td>Entier</td></tr>
+      </table></div>
+    </div>
+    <div class="section-lbl">Convergence selon ε</div>
+    <table class="iter-tbl" id="tbl-euler"></table>`;
+  refreshEuler(0.0001);
+}
+
+const epsEuler=[null,0.1,0.01,0.001,0.0001,0.00001,0.000001,0.0000001,0.00000001];
+
+function refreshEuler(eps){
+  document.getElementById('epv-euler').textContent=eps;
+  const {pi,iter}=eulerPi(eps);
+  const err=Math.abs(pi-PI);
+  document.getElementById('se-pi').textContent=pi.toFixed(10);
+  document.getElementById('se-err').textContent=err.toFixed(10);
+  document.getElementById('se-iter').textContent=iter;
+  // Highlight correct digits
+  const piStr=pi.toFixed(15);
+  let html='π ≈ ', correct=true;
+  for(let i=0;i<Math.min(piStr.length,PI_STR.length);i++){
+    if(piStr[i]===PI_STR[i]&&correct) html+=`<span style="color:#0F6E56">${piStr[i]}</span>`;
+    else{correct=false;html+=`<span style="color:#C00000">${piStr[i]}</span>`;}
+  }
+  document.getElementById('pi-euler-disp').innerHTML=html;
+  drawEuler(eps,iter);
+  buildTblEuler(eps);
+}
+
+function drawEuler(curEps,curIter){
+  const cvs=document.getElementById('cvs-euler');
+  if(!cvs) return;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=260;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const pad={l:20,r:20,t:24,b:38};
+  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
+  const axC=isDark?'rgba(255,255,255,0.25)':'rgba(0,0,0,0.3)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  ctx.clearRect(0,0,Wl,Hl);
+  // Accumulate series and plot
+  const maxN=Math.min(curIter+10,1000);
+  const vals=[];
+  let S=1;
+  vals.push(Math.sqrt(6*S));
+  for(let i=2;i<=maxN;i++){S+=1/(i*i);vals.push(Math.sqrt(6*S));}
+  const yMin=Math.min(...vals)-0.01, yMax=Math.max(...vals)+0.01;
+  const toX=n=>pad.l+(n/maxN)*gW;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  // π line
+  ctx.strokeStyle=isDark?'rgba(29,158,117,0.6)':'rgba(15,110,86,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(pad.l,toY(PI)); ctx.lineTo(pad.l+gW,toY(PI)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui';
+  ctx.textAlign='right'; ctx.fillText(`π = ${PI.toFixed(8)}`,pad.l+gW-4,toY(PI)-5);
+  // Convergence curve
+  ctx.strokeStyle='#0F6E56'; ctx.lineWidth=2;
+  ctx.beginPath();
+  vals.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+  // Current iter marker
+  if(curIter<maxN){
+    ctx.strokeStyle='#C00000'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(toX(curIter-1),pad.t); ctx.lineTo(toX(curIter-1),pad.t+gH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#C00000'; ctx.font='11px system-ui'; ctx.textAlign='left';
+    ctx.fillText(`arrêt n=${curIter}`,toX(curIter-1)+4,pad.t+4);
+  }
+  // Axis labels
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t+gH); ctx.lineTo(pad.l+gW,pad.t+gH); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [1,Math.floor(maxN/4),Math.floor(maxN/2),Math.floor(3*maxN/4),maxN].forEach(n=>ctx.fillText(`n=${n}`,toX(n),pad.t+gH+5));
+  ctx.fillStyle='#0F6E56'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText('√(6·Σᵢ₌₁ⁿ 1/i²) → π',pad.l+4,pad.t+2);
+}
+
+function buildTblEuler(curEps){
+  const eps2=[0.1,0.01,0.001,0.0001,0.00001,0.000001,0.0000001,0.00000001];
+  let html=`<thead><tr><th>ε</th><th>π calculé</th><th>Erreur</th><th>Termes n</th></tr></thead><tbody>`;
+  eps2.forEach(e=>{
+    const {pi,iter}=eulerPi(e);
+    const err=Math.abs(pi-PI);
+    const hi=Math.abs(e-curEps)<1e-15?' class="hi-row"':'';
+    html+=`<tr${hi}><td>ε = ${e}</td><td>${pi.toFixed(10)}</td><td>${err.toFixed(10)}</td><td>${iter}</td></tr>`;
+  });
+  html+='</tbody>';
+  document.getElementById('tbl-euler').innerHTML=html;
+}
+
+/* ─── LEIBNIZ TAB ───────────────────────── */
+function buildLeibniz(){
+  const el=document.getElementById('tab-leibniz');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Formule de Leibniz :</strong> π/4 = 1 − 1/3 + 1/5 − 1/7 + ... = Σ (−1)ⁿ/(2n+1)<br>
+      Cette série <strong>alterne</strong> autour de π/4. Elle converge en <strong>O(1/n)</strong> — beaucoup plus lente qu'Euler.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>Précision ε :</label>
+        <input type="range" id="eps-leib" min="1" max="6" value="3" step="1" oninput="refreshLeib(epsLeib[+this.value])">
+        <span class="val-badge" id="epv-leib">0.001</span>
+      </div>
+    </div>
+    <div class="pi-display" id="pi-leib-disp">π ≈ <span>3.14...</span></div>
+    <canvas id="cvs-leib" height="260"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val green" id="sl-pi">—</div><div class="stat-lbl">π calculé</div></div>
+      <div class="stat-card"><div class="stat-val">3.14159265</div><div class="stat-lbl">π exact</div></div>
+      <div class="stat-card"><div class="stat-val red" id="sl-err">—</div><div class="stat-lbl">Erreur</div></div>
+      <div class="stat-card"><div class="stat-val blue" id="sl-iter">—</div><div class="stat-lbl">Termes utilisés</div></div>
+    </div>
+    <div class="section-lbl">Algorithme ABN — Pi_Approche</div>
+    <div class="algo-box">
+<span class="kw">Fonction</span> <span class="fn">Pi_Approche</span> (Epsilon : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
+<span class="kw">DEBUT</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;S ← <span class="num">1</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;i ← <span class="num">3</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;signe ← -<span class="num">1</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Sp ← S<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S ← Sp + signe / i<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;i ← i + <span class="num">2</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;signe ← signe × (-<span class="num">1</span>)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> Abs(<span class="num">4</span>×S - <span class="num">4</span>×Sp) ≤ Epsilon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> <span class="num">4</span> × S<br>
+<span class="kw">FIN</span>
+      <div class="tdol-sep"><table>
+        <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
+        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td>S, Sp</td><td>Réel</td></tr>
+        <tr><td>i, signe</td><td>Entier</td></tr>
+      </table></div>
+    </div>`;
+  refreshLeib(0.001);
+}
+
+const epsLeib=[null,0.1,0.01,0.001,0.0001,0.00001,0.000001];
+
+function refreshLeib(eps){
+  document.getElementById('epv-leib').textContent=eps;
+  const {pi,iter}=leibnizPi(eps);
+  const err=Math.abs(pi-PI);
+  document.getElementById('sl-pi').textContent=pi.toFixed(10);
+  document.getElementById('sl-err').textContent=err.toFixed(10);
+  document.getElementById('sl-iter').textContent=iter;
+  const piStr=pi.toFixed(15);
+  let html='π ≈ ', correct=true;
+  for(let i=0;i<Math.min(piStr.length,PI_STR.length);i++){
+    if(piStr[i]===PI_STR[i]&&correct) html+=`<span style="color:#0F6E56">${piStr[i]}</span>`;
+    else{correct=false;html+=`<span style="color:#C00000">${piStr[i]}</span>`;}
+  }
+  document.getElementById('pi-leib-disp').innerHTML=html;
+  drawLeib(eps,iter);
+}
+
+function drawLeib(curEps,curIter){
+  const cvs=document.getElementById('cvs-leib');
+  if(!cvs) return;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=260;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const pad={l:20,r:20,t:24,b:38};
+  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
+  const maxN=Math.min(curIter+20,500);
+  const vals=[];
+  let S=1, i=3, sg=-1;
+  vals.push(4*S);
+  for(let n=1;n<maxN;n++){S+=sg/i;i+=2;sg=-sg;vals.push(4*S);}
+  const allV=vals.filter(isFinite);
+  const yMin=Math.min(...allV)-0.05, yMax=Math.max(...allV)+0.05;
+  const toX=n=>pad.l+(n/maxN)*gW;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  ctx.clearRect(0,0,Wl,Hl);
+  // π line
+  ctx.strokeStyle=isDark?'rgba(29,158,117,0.6)':'rgba(15,110,86,0.5)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+  ctx.beginPath(); ctx.moveTo(pad.l,toY(PI)); ctx.lineTo(pad.l+gW,toY(PI)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui'; ctx.textAlign='right';
+  ctx.fillText(`π`,pad.l+gW-4,toY(PI)-5);
+  // Alternating bars above/below π
+  vals.slice(0,maxN).forEach((v,n)=>{
+    const abovePI=v>PI;
+    ctx.fillStyle=abovePI?(isDark?'rgba(192,0,0,0.4)':'rgba(192,0,0,0.25)'):(isDark?'rgba(15,110,86,0.4)':'rgba(15,110,86,0.25)');
+    const x1=toX(n), x2=toX(n+1);
+    const ry=Math.min(toY(v),toY(PI)), rh=Math.abs(toY(v)-toY(PI));
+    ctx.fillRect(x1,ry,x2-x1,rh);
+  });
+  // Convergence path
+  ctx.strokeStyle='#0F6E56'; ctx.lineWidth=1.5;
+  ctx.beginPath();
+  vals.slice(0,maxN).forEach((v,i)=>i===0?ctx.moveTo(toX(i),toY(v)):ctx.lineTo(toX(i),toY(v)));
+  ctx.stroke();
+  // Stop marker
+  if(curIter<maxN){
+    ctx.strokeStyle='#C00000'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+    ctx.beginPath(); ctx.moveTo(toX(curIter),pad.t); ctx.lineTo(toX(curIter),pad.t+gH); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  const axC=isDark?'rgba(255,255,255,0.25)':'rgba(0,0,0,0.3)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t+gH); ctx.lineTo(pad.l+gW,pad.t+gH); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [1,Math.floor(maxN/4),Math.floor(maxN/2),Math.floor(3*maxN/4),maxN].forEach(n=>ctx.fillText(`n=${n}`,toX(n),pad.t+gH+5));
+  ctx.fillStyle='#0F6E56'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText('4·(1 − 1/3 + 1/5 − ...) → π  (alternance autour de π)',pad.l+4,pad.t+2);
+}
+
+/* ─── COMPARE TAB ───────────────────────── */
+function buildCompare(){
+  const el=document.getElementById('tab-compare');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Euler vs Leibniz :</strong> Pour la même précision, Euler nécessite <em>beaucoup moins</em> de termes.
+      Leibniz converge très lentement car son erreur est ≈ 1/(2n+1) — il faut 10× plus de termes pour gagner 1 chiffre.
+    </div>
+    <canvas id="cvs-cmp" height="300"></canvas>
+    <div class="section-lbl">Tableau comparatif — même ε, termes nécessaires</div>
+    <table class="iter-tbl">
+      <thead><tr><th>ε (précision)</th><th>Euler — termes</th><th>Leibniz — termes</th><th>Rapport</th><th>Chiffres corrects</th></tr></thead>
+      <tbody id="tbl-cmp"></tbody>
+    </table>`;
+  buildCmpTable();
+  drawCmp();
+}
+
+function buildCmpTable(){
+  const eps=[0.1,0.01,0.001,0.0001,0.00001,0.000001];
+  let html='';
+  eps.forEach(e=>{
+    const eu=eulerPi(e), le=leibnizPi(e);
+    const ratio=Math.round(le.iter/eu.iter);
+    const correct=Math.max(0,-Math.floor(Math.log10(Math.abs(eu.pi-PI)))-1);
+    html+=`<tr><td>ε = ${e}</td><td><strong style="color:#0F6E56">${eu.iter}</strong></td><td><strong style="color:#C00000">${le.iter}</strong></td><td>${ratio}×</td><td>≈ ${correct} chiffres</td></tr>`;
+  });
+  document.getElementById('tbl-cmp').innerHTML=html;
+}
+
+function drawCmp(){
+  const cvs=document.getElementById('cvs-cmp');
+  if(!cvs) return;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=300;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const pad={l:20,r:20,t:24,b:38};
+  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
+  const maxN=300;
+  const toX=n=>pad.l+(n/maxN)*gW;
+  const toY=v=>pad.t+Math.min(gH,(1-(v)/(0))*gH);
+  // Compute errors
+  const euErr=[], leErr=[];
+  let Se=1, Sl=1, ie=2, il=3, sg=-1;
+  euErr.push(Math.abs(Math.sqrt(6*Se)-PI));
+  leErr.push(Math.abs(4*Sl-PI));
+  for(let n=1;n<maxN;n++){
+    Se+=1/(ie*ie); ie++;
+    euErr.push(Math.abs(Math.sqrt(6*Se)-PI));
+    Sl+=sg/il; il+=2; sg=-sg;
+    leErr.push(Math.abs(4*Sl-PI));
+  }
+  // Log scale
+  const logMin=-12, logMax=1;
+  const toYlog=v=>pad.t+(1-(Math.log10(Math.max(v,1e-14))-logMin)/(logMax-logMin))*gH;
+  ctx.clearRect(0,0,Wl,Hl);
+  // Grid
+  const gridC=isDark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  for(let e=logMin;e<=logMax;e++){
+    ctx.strokeStyle=gridC; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(pad.l,toYlog(Math.pow(10,e))); ctx.lineTo(pad.l+gW,toYlog(Math.pow(10,e))); ctx.stroke();
+    ctx.fillStyle=txtC; ctx.font='10px system-ui'; ctx.textAlign='right';
+    ctx.fillText(`10⁻${Math.abs(e)}`,pad.l+gW,toYlog(Math.pow(10,e))+4);
+  }
+  // Euler curve
+  ctx.strokeStyle='#0F6E56'; ctx.lineWidth=2;
+  ctx.beginPath();
+  euErr.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toYlog(v)):ctx.lineTo(toX(i),toYlog(v)));
+  ctx.stroke();
+  // Leibniz curve
+  ctx.strokeStyle='#C00000'; ctx.lineWidth=2;
+  ctx.beginPath();
+  leErr.forEach((v,i)=>i===0?ctx.moveTo(toX(i),toYlog(v)):ctx.lineTo(toX(i),toYlog(v)));
+  ctx.stroke();
+  // Legend
+  ctx.font='500 12px system-ui'; ctx.textBaseline='top';
+  ctx.fillStyle='#0F6E56'; ctx.fillText('─ Euler (O(1/n²))',pad.l+4,pad.t+2);
+  ctx.fillStyle='#C00000'; ctx.fillText('─ Leibniz (O(1/n))',pad.l+160,pad.t+2);
+  // X axis
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.25)':'rgba(0,0,0,0.3)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t+gH); ctx.lineTo(pad.l+gW,pad.t+gH); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [0,50,100,150,200,250,300].forEach(n=>ctx.fillText(`n=${n}`,toX(n),pad.t+gH+5));
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center';
+  ctx.fillText('Erreur |π_calculé − π| (échelle logarithmique)',Wl/2,pad.t+gH+22);
+}
+
+function switchTab(name,btn){
+  ['euler','leibniz','compare'].forEach(t=>document.getElementById('tab-'+t).style.display='none');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+  if(name==='euler') buildEuler();
+  else if(name==='leibniz') buildLeibniz();
+  else buildCompare();
+}
+
+window.addEventListener('resize',()=>{
+  if(document.getElementById('cvs-euler')?.offsetParent) drawEuler(+(document.getElementById('epv-euler')?.textContent)||0.0001,+document.getElementById('se-iter')?.textContent||10);
+  if(document.getElementById('cvs-leib')?.offsetParent) drawLeib(+(document.getElementById('epv-leib')?.textContent)||0.001,+document.getElementById('sl-iter')?.textContent||10);
+  if(document.getElementById('cvs-cmp')?.offsetParent) drawCmp();
+});
+buildEuler();
+</script>
+</body>
+</html>

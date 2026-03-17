@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dichotomie — Zéro d'une fonction</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
+@media(prefers-color-scheme:dark){
+  body{background:#1c1c1a;color:#e0dfd8}
+  .panel{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
+  .tab{color:#9c9a90}.tab.active{color:#fff;border-bottom-color:#0D47A1}
+  .tab:hover:not(.active){color:#e0dfd8}
+  .algo-box{background:#1a2a1a;border-color:#3B6D11;color:#9FE1CB}
+  .algo-box .kw{color:#5DCAA5}.algo-box .num{color:#EF9F27}.algo-box .cmt{color:#888780}
+  canvas{background:#1e1e1c;border-color:rgba(255,255,255,0.1)}
+  .stat-card{background:#222220;border-color:rgba(255,255,255,0.08)}
+  .info-box{background:#1a1a2e;border-color:#534AB7;color:#CECBF6}
+  .iter-tbl th{background:#222220;color:#9c9a90;border-color:rgba(255,255,255,0.1)}
+  .iter-tbl td{border-color:rgba(255,255,255,0.07)}
+  .hi-row td{background:rgba(13,71,161,0.2);color:#85B7EB}
+  input[type=range]{accent-color:#0D47A1}
+  select{background:#2a2a28;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
+  .step-btn{background:#242422;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
+  .step-btn:hover{background:#2a2a28}
+  .step-btn.active{background:#0D47A1;border-color:#0D47A1;color:#fff}
+}
+.header{background:linear-gradient(135deg,#042C53,#0D47A1);color:#fff;padding:20px 24px 16px}
+.header h1{font-size:20px;font-weight:600;margin-bottom:5px}
+.header p{font-size:13px;opacity:.85;line-height:1.6}
+.badge{background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:500}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
+.tabs{display:flex;border-bottom:1.5px solid rgba(0,0,0,0.1);margin-bottom:20px;overflow-x:auto}
+@media(prefers-color-scheme:dark){.tabs{border-bottom-color:rgba(255,255,255,0.12)}}
+.tab{padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:#73726c;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;white-space:nowrap;transition:color .15s}
+.tab.active{color:#0D47A1;border-bottom-color:#0D47A1}
+.tab:hover:not(.active){color:#1a1a18}
+.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ctrl-row{display:flex;align-items:center;gap:10px;font-size:13px;color:#73726c;flex:1;min-width:180px}
+.ctrl-row label{min-width:70px;font-weight:500;white-space:nowrap}
+.ctrl-row input[type=range]{flex:1;accent-color:#0D47A1;cursor:pointer}
+.ctrl-row select{border:0.5px solid rgba(0,0,0,0.18);border-radius:6px;padding:5px 8px;font-size:13px;background:#f9f9f7;cursor:pointer}
+.val-badge{min-width:50px;text-align:right;font-weight:700;color:#0D47A1;font-size:14px}
+.info-box{background:#E6F1FB;border:1.5px solid #185FA5;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#042C53;line-height:1.7;margin-bottom:14px}
+.info-box strong{color:#C00000}
+canvas{display:block;width:100%;border-radius:10px;border:0.5px solid rgba(0,0,0,0.1);background:#fff;margin-bottom:14px}
+.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+@media(max-width:520px){.stats-row{grid-template-columns:repeat(2,1fr)}}
+.stat-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:10px;padding:11px 10px 9px;text-align:center}
+.stat-val{font-size:15px;font-weight:600;color:#1a1a18;font-family:'Consolas',monospace}
+.stat-val.blue{color:#0D47A1}.stat-val.green{color:#0F6E56}.stat-val.red{color:#C00000}.stat-val.orange{color:#854F0B}
+@media(prefers-color-scheme:dark){.stat-val{color:#e0dfd8}.stat-val.blue{color:#85B7EB}.stat-val.green{color:#5DCAA5}}
+.stat-lbl{font-size:11px;color:#73726c;margin-top:3px}
+.section-lbl{font-size:12px;font-weight:500;color:#73726c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.algo-box{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:16px 20px;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:2;margin-bottom:16px;color:#173404;overflow-x:auto}
+.algo-box .kw{color:#0D47A1;font-weight:700}.algo-box .num{color:#2E7D32}.algo-box .cmt{color:#888780;font-style:italic}.algo-box .fn{font-weight:700}
+.tdol-sep{margin-top:10px;border-top:1px solid rgba(59,109,17,0.3);padding-top:10px}
+.tdol-sep table{border-collapse:collapse;font-size:12.5px}
+.tdol-sep td{padding:1px 28px 1px 0}
+.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:4px}
+.iter-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid rgba(0,0,0,0.1)}
+.iter-tbl th{background:#f5f5f3;padding:9px 14px;text-align:right;font-weight:500;color:#73726c;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:12px}
+.iter-tbl th:first-child{text-align:left}
+.iter-tbl td{padding:7px 14px;text-align:right;border-bottom:0.5px solid rgba(0,0,0,0.06);font-family:'Consolas',monospace;font-size:12px}
+.iter-tbl td:first-child{text-align:left;font-family:system-ui,sans-serif;font-weight:600}
+.iter-tbl tr:last-child td{border-bottom:none}
+.hi-row td{background:rgba(13,71,161,0.07);color:#0D47A1;font-weight:700}
+@media(prefers-color-scheme:dark){.iter-tbl{background:#222220;border-color:rgba(255,255,255,0.1)}}
+.step-controls{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.step-btn{padding:8px 16px;border:0.5px solid rgba(0,0,0,0.18);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:500;color:#1a1a18;transition:all .15s}
+.step-btn:hover{background:#f0f0ee}
+.step-btn.active,.step-btn:active{background:#0D47A1;border-color:#0D47A1;color:#fff}
+.step-badge{display:inline-block;background:#0D47A1;color:#fff;border-radius:6px;padding:2px 10px;font-size:12px;font-weight:600;margin-left:8px}
+footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-height:1.8}
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-top">
+    <div>
+      <h1>Méthode par dichotomie — Zéro d'une fonction</h1>
+      <p>On coupe l'intervalle en deux à chaque étape. L'erreur est divisée par 2 à chaque itération.</p>
+    </div>
+    <div class="badge">ABN Academy — 4SI</div>
+  </div>
+</div>
+<div class="main">
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('demo',this)">Démonstration pas-à-pas</button>
+    <button class="tab" onclick="switchTab('auto',this)">Animation automatique</button>
+    <button class="tab" onclick="switchTab('algo',this)">Algorithme & Convergence</button>
+  </div>
+  <div id="tab-demo"></div>
+  <div id="tab-auto" style="display:none"></div>
+  <div id="tab-algo" style="display:none"></div>
+  <footer>ABN Academy · 4SI · Algorithmes d'approximation<br>Dichotomie : après n itérations, l'erreur ≤ (b−a) / 2ⁿ. Pour ε = 10⁻⁶, il faut environ 20 itérations.</footer>
+</div>
+<script>
+const FUNCS = {
+  x2m2:  { label:'x² − 2', f:x=>x*x-2,    a:1,  b:2,  zero:Math.sqrt(2),    tex:'x² − 2 = 0  →  x = √2' },
+  x3mx:  { label:'x³ − x − 1', f:x=>x*x*x-x-1, a:1, b:2, zero:1.3247179572,  tex:'x³ − x − 1 = 0' },
+  sinmx: { label:'sin(x) − x/2', f:x=>Math.sin(x)-x/2, a:1, b:2, zero:1.8954942670, tex:'sin(x) = x/2' },
+  exm2:  { label:'eˣ − 2', f:x=>Math.exp(x)-2, a:0, b:1, zero:Math.log(2), tex:'eˣ = 2  →  x = ln(2)' },
+};
+
+let STATE = { fKey:'x2m2', eps:1e-4, step:0, history:[], animId:null, speed:800 };
+
+function dichotomieAll(fKey, eps){
+  const {f,a:a0,b:b0} = FUNCS[fKey];
+  let a=a0, b=b0, hist=[];
+  let m=(a+b)/2;
+  while((b-a)>eps && Math.abs(f(m))>1e-15){
+    hist.push({a,b,m,fa:f(a),fm:f(m),ba:b-a});
+    if(f(a)*f(m)>0) a=m; else b=m;
+    m=(a+b)/2;
+  }
+  hist.push({a,b,m,fa:f(a),fm:f(m),ba:b-a});
+  return hist;
+}
+
+/* ─── TAB DEMO ─────────────────────────── */
+function buildDemo(){
+  const el=document.getElementById('tab-demo');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Principe :</strong> f(a)×f(m) &gt; 0 → a et m de même signe → le zéro est dans [m, b] → on remplace a par m.<br>
+      Sinon → le zéro est dans [a, m] → on remplace b par m. À chaque étape, l'intervalle est <strong>divisé par 2</strong>.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>Fonction :</label>
+        <select id="fn-demo" onchange="resetDemo()">
+          ${Object.entries(FUNCS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="ctrl-row"><label>Précision ε :</label>
+        <select id="eps-demo" onchange="resetDemo()">
+          <option value="0.1">0.1</option>
+          <option value="0.01">0.01</option>
+          <option value="0.001" selected>0.001</option>
+          <option value="0.0001">0.0001</option>
+          <option value="0.000001">0.000001</option>
+        </select>
+      </div>
+    </div>
+    <div class="step-controls">
+      <button class="step-btn" onclick="resetDemo()">↺ Réinitialiser</button>
+      <button class="step-btn" onclick="prevStep()">← Précédent</button>
+      <button class="step-btn" onclick="nextStep()">→ Étape suivante</button>
+      <button class="step-btn" onclick="jumpEnd()">⟶| Fin</button>
+      <span style="font-size:13px;color:#73726c;margin-left:8px">Étape <span class="step-badge" id="step-lbl">0</span></span>
+    </div>
+    <canvas id="cvs-demo" height="280"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val blue" id="sd-a">—</div><div class="stat-lbl">a (borne gauche)</div></div>
+      <div class="stat-card"><div class="stat-val orange" id="sd-m">—</div><div class="stat-lbl">m = (a+b)/2</div></div>
+      <div class="stat-card"><div class="stat-val blue" id="sd-b">—</div><div class="stat-lbl">b (borne droite)</div></div>
+      <div class="stat-card"><div class="stat-val green" id="sd-err">—</div><div class="stat-lbl">b − a (amplitude)</div></div>
+    </div>
+    <div class="section-lbl">Historique des itérations</div>
+    <table class="iter-tbl"><thead><tr><th>#</th><th>a</th><th>m</th><th>b</th><th>f(m)</th><th>b − a</th><th>Décision</th></tr></thead>
+    <tbody id="hist-tbl"></tbody></table>`;
+  resetDemo();
+}
+
+function resetDemo(){
+  STATE.fKey = document.getElementById('fn-demo')?.value || 'x2m2';
+  STATE.eps   = +document.getElementById('eps-demo')?.value || 0.001;
+  STATE.step  = 0;
+  STATE.history = dichotomieAll(STATE.fKey, STATE.eps);
+  refreshDemo();
+}
+
+function nextStep(){ if(STATE.step < STATE.history.length-1){ STATE.step++; refreshDemo(); } }
+function prevStep(){ if(STATE.step > 0){ STATE.step--; refreshDemo(); } }
+function jumpEnd(){ STATE.step = STATE.history.length-1; refreshDemo(); }
+
+function refreshDemo(){
+  const h = STATE.history;
+  const cur = h[STATE.step];
+  document.getElementById('step-lbl').textContent = `${STATE.step+1} / ${h.length}`;
+  document.getElementById('sd-a').textContent = cur.a.toFixed(8);
+  document.getElementById('sd-m').textContent = cur.m.toFixed(8);
+  document.getElementById('sd-b').textContent = cur.b.toFixed(8);
+  document.getElementById('sd-err').textContent = cur.ba.toFixed(8);
+  drawDemo();
+  buildHistTbl();
+}
+
+function drawDemo(){
+  const cvs=document.getElementById('cvs-demo');
+  if(!cvs) return;
+  const fn=FUNCS[STATE.fKey]; const f=fn.f;
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=280;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const h=STATE.history, cur=h[STATE.step];
+  const ax=fn.a-0.1*(fn.b-fn.a), bx=fn.b+0.1*(fn.b-fn.a);
+  let yMin=Infinity,yMax=-Infinity;
+  for(let k=0;k<=100;k++){const v=f(ax+k*(bx-ax)/100);if(v<yMin)yMin=v;if(v>yMax)yMax=v;}
+  const pad2=(yMax-yMin)*0.15;
+  yMin-=pad2; yMax+=pad2;
+  const pad={l:54,r:20,t:24,b:38};
+  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
+  const toX=v=>pad.l+(v-ax)/(bx-ax)*gW;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  const y0=toY(0);
+  const axC=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)';
+  const txtC=isDark?'#9c9a90':'#73726c';
+  ctx.clearRect(0,0,Wl,Hl);
+  // Interval highlight
+  ctx.fillStyle=isDark?'rgba(13,71,161,0.15)':'rgba(13,71,161,0.08)';
+  ctx.fillRect(toX(cur.a),pad.t,toX(cur.b)-toX(cur.a),gH);
+  // Zero line
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.15)':'rgba(0,0,0,0.1)'; ctx.lineWidth=0.8;
+  ctx.beginPath(); ctx.moveTo(pad.l,y0); ctx.lineTo(pad.l+gW,y0); ctx.stroke();
+  // Curve
+  ctx.strokeStyle=isDark?'#85B7EB':'#0D47A1'; ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let px=0;px<=gW;px++){const xv=ax+(px/gW)*(bx-ax);px===0?ctx.moveTo(toX(xv),toY(f(xv))):ctx.lineTo(toX(xv),toY(f(xv)));}
+  ctx.stroke();
+  // a, b lines
+  [[cur.a,'#0D47A1','a'],[cur.b,'#0D47A1','b']].forEach(([xv,col,lbl])=>{
+    ctx.strokeStyle=col; ctx.lineWidth=1.5; ctx.setLineDash([5,4]);
+    ctx.beginPath(); ctx.moveTo(toX(xv),pad.t); ctx.lineTo(toX(xv),pad.t+gH); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle=col; ctx.font='600 12px system-ui'; ctx.textAlign='center';
+    ctx.fillText(lbl,toX(xv),pad.t-4);
+  });
+  // m line
+  ctx.strokeStyle='#C00000'; ctx.lineWidth=2; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(toX(cur.m),pad.t); ctx.lineTo(toX(cur.m),pad.t+gH); ctx.stroke();
+  ctx.fillStyle='#C00000'; ctx.font='700 12px system-ui'; ctx.textAlign='center';
+  ctx.fillText('m',toX(cur.m),pad.t-4);
+  // Points f(a), f(m), f(b)
+  [[cur.a,f(cur.a),'#0D47A1'],[cur.m,f(cur.m),'#C00000'],[cur.b,f(cur.b),'#0D47A1']].forEach(([xv,fv,col])=>{
+    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(toX(xv),toY(fv),5,0,2*Math.PI); ctx.fill();
+  });
+  // Zero (true)
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56';
+  ctx.beginPath(); ctx.arc(toX(fn.zero),y0,5,0,2*Math.PI); ctx.fill();
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui'; ctx.textAlign='left';
+  ctx.fillText('zéro exact',toX(fn.zero)+6,y0-4);
+  // Axes
+  ctx.strokeStyle=axC; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,pad.t+gH+4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l-4,y0); ctx.lineTo(pad.l+gW+4,y0); ctx.stroke();
+  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [fn.a,fn.zero,fn.b].forEach(v=>ctx.fillText(v.toFixed(3),toX(v),y0+6));
+  // Decision label
+  const dec=f(cur.a)*f(cur.m)>0?'f(a)×f(m) > 0 → zéro dans [m, b] → a ← m':'f(a)×f(m) ≤ 0 → zéro dans [a, m] → b ← m';
+  ctx.fillStyle=isDark?'#F09595':'#C00000'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText(dec,pad.l+4,pad.t+2);
+}
+
+function buildHistTbl(){
+  const h=STATE.history;
+  let html='';
+  h.forEach((e,i)=>{
+    const dec=e.fa*e.fm>0?'a ← m':'b ← m';
+    const hi=i===STATE.step?' class="hi-row"':'';
+    html+=`<tr${hi}><td>${i+1}</td><td>${e.a.toFixed(8)}</td><td>${e.m.toFixed(8)}</td><td>${e.b.toFixed(8)}</td><td>${e.fm.toFixed(8)}</td><td>${e.ba.toFixed(8)}</td><td>${dec}</td></tr>`;
+  });
+  document.getElementById('hist-tbl').innerHTML=html;
+  // Scroll to current row
+  const rows=document.querySelectorAll('#hist-tbl tr');
+  if(rows[STATE.step]) rows[STATE.step].scrollIntoView({block:'nearest'});
+}
+
+/* ─── TAB AUTO ──────────────────────────── */
+function buildAuto(){
+  const el=document.getElementById('tab-auto');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="info-box">
+      <strong>Animation :</strong> Regardez l'intervalle [a, b] se réduire de moitié à chaque étape.
+      La ligne rouge (m) converge vers le zéro exact.
+    </div>
+    <div class="panel">
+      <div class="ctrl-row"><label>Fonction :</label>
+        <select id="fn-auto" onchange="stopAnim();resetAuto()">
+          ${Object.entries(FUNCS).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}
+        </select>
+      </div>
+      <div class="ctrl-row"><label>Vitesse :</label>
+        <input type="range" id="spd" min="1" max="5" value="3" oninput="STATE.speed=[null,1500,1000,600,300,100][+this.value]">
+        <span class="val-badge" id="spd-lbl">Normal</span>
+      </div>
+    </div>
+    <div class="step-controls">
+      <button class="step-btn" id="btn-play" onclick="toggleAnim()">▶ Lancer</button>
+      <button class="step-btn" onclick="stopAnim();resetAuto()">↺ Réinitialiser</button>
+    </div>
+    <canvas id="cvs-auto" height="280"></canvas>
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-val" id="sa-step">0</div><div class="stat-lbl">Itération</div></div>
+      <div class="stat-card"><div class="stat-val blue" id="sa-m">—</div><div class="stat-lbl">m courant</div></div>
+      <div class="stat-card"><div class="stat-val green" id="sa-ba">—</div><div class="stat-lbl">b − a</div></div>
+      <div class="stat-card"><div class="stat-val red" id="sa-fm">—</div><div class="stat-lbl">f(m)</div></div>
+    </div>`;
+  resetAuto();
+}
+
+let autoState = { step:0, hist:[], fKey:'x2m2', playing:false, timerId:null };
+
+function resetAuto(){
+  stopAnim();
+  autoState.fKey = document.getElementById('fn-auto')?.value || 'x2m2';
+  autoState.hist = dichotomieAll(autoState.fKey, 1e-6);
+  autoState.step = 0;
+  drawAutoFrame(0);
+}
+
+function toggleAnim(){
+  if(autoState.playing) stopAnim();
+  else startAnim();
+}
+
+function startAnim(){
+  autoState.playing=true;
+  document.getElementById('btn-play').textContent='⏸ Pause';
+  document.getElementById('btn-play').classList.add('active');
+  function tick(){
+    if(autoState.step < autoState.hist.length-1){
+      autoState.step++;
+      drawAutoFrame(autoState.step);
+      autoState.timerId=setTimeout(tick, STATE.speed);
+    } else {
+      stopAnim();
+    }
+  }
+  tick();
+}
+
+function stopAnim(){
+  autoState.playing=false;
+  clearTimeout(autoState.timerId);
+  const btn=document.getElementById('btn-play');
+  if(btn){btn.textContent='▶ Lancer';btn.classList.remove('active');}
+}
+
+function drawAutoFrame(stepIdx){
+  const h=autoState.hist, cur=h[stepIdx], fn=FUNCS[autoState.fKey], f=fn.f;
+  document.getElementById('sa-step').textContent=`${stepIdx+1} / ${h.length}`;
+  document.getElementById('sa-m').textContent=cur.m.toFixed(8);
+  document.getElementById('sa-ba').textContent=cur.ba.toFixed(8);
+  document.getElementById('sa-fm').textContent=cur.fm.toFixed(8);
+  const cvs=document.getElementById('cvs-auto');
+  if(!cvs) return;
+  // Reuse same draw logic
+  const prev = STATE.history; const prevStep=STATE.step; const prevKey=STATE.fKey;
+  STATE.history=h; STATE.step=stepIdx; STATE.fKey=autoState.fKey;
+  const origCvs=document.getElementById('cvs-demo');
+  // Temporarily swap to draw on auto canvas
+  // Direct draw on cvs-auto
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=280;
+  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
+  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
+  const ax=fn.a-0.1*(fn.b-fn.a), bx=fn.b+0.1*(fn.b-fn.a);
+  let yMin=Infinity,yMax=-Infinity;
+  for(let k=0;k<=100;k++){const v=f(ax+k*(bx-ax)/100);if(v<yMin)yMin=v;if(v>yMax)yMax=v;}
+  const pad2=(yMax-yMin)*0.15; yMin-=pad2; yMax+=pad2;
+  const pad={l:54,r:20,t:24,b:38};
+  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
+  const toX=v=>pad.l+(v-ax)/(bx-ax)*gW;
+  const toY=v=>pad.t+(1-(v-yMin)/(yMax-yMin))*gH;
+  const y0=toY(0);
+  ctx.clearRect(0,0,Wl,Hl);
+  // All previous intervals (faded)
+  for(let i=0;i<=stepIdx;i++){
+    const e=h[i];
+    const alpha=0.04+(i/stepIdx)*0.06;
+    ctx.fillStyle=`rgba(13,71,161,${isDark?alpha/2:alpha})`;
+    ctx.fillRect(toX(e.a),pad.t,toX(e.b)-toX(e.a),gH);
+  }
+  // Current interval
+  ctx.fillStyle=isDark?'rgba(13,71,161,0.22)':'rgba(13,71,161,0.12)';
+  ctx.fillRect(toX(cur.a),pad.t,toX(cur.b)-toX(cur.a),gH);
+  // Zero line
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.12)':'rgba(0,0,0,0.08)'; ctx.lineWidth=0.8;
+  ctx.beginPath(); ctx.moveTo(pad.l,y0); ctx.lineTo(pad.l+gW,y0); ctx.stroke();
+  // Curve
+  ctx.strokeStyle=isDark?'#85B7EB':'#0D47A1'; ctx.lineWidth=2.2;
+  ctx.beginPath();
+  for(let px=0;px<=gW;px++){const xv=ax+(px/gW)*(bx-ax);px===0?ctx.moveTo(toX(xv),toY(f(xv))):ctx.lineTo(toX(xv),toY(f(xv)));}
+  ctx.stroke();
+  // m trace
+  h.slice(0,stepIdx).forEach((e,i)=>{
+    ctx.fillStyle=isDark?'rgba(192,0,0,0.3)':'rgba(192,0,0,0.2)';
+    ctx.beginPath(); ctx.arc(toX(e.m),y0,3,0,2*Math.PI); ctx.fill();
+  });
+  // Current m
+  ctx.fillStyle='#C00000';
+  ctx.beginPath(); ctx.arc(toX(cur.m),toY(f(cur.m)),6,0,2*Math.PI); ctx.fill();
+  ctx.strokeStyle='#C00000'; ctx.lineWidth=1.5; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(toX(cur.m),pad.t); ctx.lineTo(toX(cur.m),pad.t+gH); ctx.stroke();
+  ctx.setLineDash([]);
+  // True zero
+  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56';
+  ctx.beginPath(); ctx.arc(toX(fn.zero),y0,5,0,2*Math.PI); ctx.fill();
+  // Axes
+  ctx.strokeStyle=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,pad.t+gH+4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l-4,y0); ctx.lineTo(pad.l+gW+4,y0); ctx.stroke();
+  ctx.fillStyle=isDark?'#9c9a90':'#73726c'; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
+  [fn.a,fn.zero,fn.b].forEach(v=>ctx.fillText(v.toFixed(3),toX(v),y0+6));
+  ctx.fillStyle=isDark?'#85B7EB':'#0D47A1'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='top';
+  ctx.fillText(`Itération ${stepIdx+1} — m = ${cur.m.toFixed(6)}   b−a = ${cur.ba.toFixed(6)}`,pad.l+4,pad.t+2);
+  // Restore
+  STATE.history=prev; STATE.step=prevStep; STATE.fKey=prevKey;
+}
+
+/* ─── TAB ALGO ──────────────────────────── */
+function buildAlgo(){
+  const el=document.getElementById('tab-algo');
+  if(el.dataset.built) return; el.dataset.built='1';
+  el.innerHTML=`
+    <div class="section-lbl">Algorithme ABN — Dichotomie</div>
+    <div class="algo-box">
+<span class="kw">Fonction</span> <span class="fn">zero_fonction</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, epsilon : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
+<span class="kw">DEBUT</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;m ← (a + b) / <span class="num">2</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Tant que</span> ((b - a) &gt; epsilon) <span class="kw">Et</span> (f(m) ≠ <span class="num">0</span>) <span class="kw">Faire</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> (f(a) × f(m) &gt; <span class="num">0</span>) <span class="kw">Alors</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a ← m  <span class="cmt">{ même signe → zéro dans [m, b] }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Sinon</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;b ← m  <span class="cmt">{ signe opposé → zéro dans [a, m] }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">FinSi</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;m ← (a + b) / <span class="num">2</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Fin Tant que</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> m<br>
+<span class="kw">FIN</span>
+      <div class="tdol-sep"><table>
+        <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
+        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td>m</td><td>Réel</td></tr>
+        <tr><td>f</td><td>Fonction</td></tr>
+      </table></div>
+    </div>
+    <div class="panel" style="flex-direction:column;align-items:flex-start">
+      <div class="ctrl-row" style="width:100%"><label>Fonction :</label>
+        <select id="fn-algo" onchange="refreshAlgoTbl()">
+          ${Object.entries(FUNCS).map(([k,v])=>`<option value="${k}">${v.label}   [${v.tex}]</option>`).join('')}
+        </select>
+      </div>
+    </div>
+    <div class="section-lbl">Vitesse de convergence — comparaison des ε</div>
+    <table class="iter-tbl"><thead><tr><th>ε (précision)</th><th>Nbre itérations</th><th>m final</th><th>Erreur réelle</th><th>Formule : ⌈log₂((b-a)/ε)⌉</th></tr></thead>
+    <tbody id="tbl-algo"></tbody></table>`;
+  refreshAlgoTbl();
+}
+
+function refreshAlgoTbl(){
+  const fKey=document.getElementById('fn-algo')?.value||'x2m2';
+  const fn=FUNCS[fKey];
+  const epsList=[0.1,0.01,0.001,0.0001,0.000001,0.00000001];
+  let html='';
+  epsList.forEach(eps=>{
+    const h=dichotomieAll(fKey,eps);
+    const m=h[h.length-1].m;
+    const err=Math.abs(m-fn.zero);
+    const theory=Math.ceil(Math.log2((fn.b-fn.a)/eps));
+    html+=`<tr><td>ε = ${eps}</td><td><strong>${h.length}</strong></td><td>${m.toFixed(10)}</td><td>${err.toFixed(10)}</td><td>${theory}</td></tr>`;
+  });
+  document.getElementById('tbl-algo').innerHTML=html;
+}
+
+function switchTab(name,btn){
+  ['demo','auto','algo'].forEach(t=>{document.getElementById('tab-'+t).style.display='none'});
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+name).style.display='block';
+  btn.classList.add('active');
+  if(name==='demo') buildDemo();
+  else if(name==='auto') buildAuto();
+  else buildAlgo();
+}
+
+window.addEventListener('resize',()=>{ if(document.getElementById('cvs-demo')?.offsetParent) drawDemo(); });
+buildDemo();
+</script>
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Méthode des trapèzes — Convergence vers 2</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+    background: #f5f5f3;
+    color: #1a1a18;
+    padding: 24px 16px;
+    min-height: 100vh;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: #1c1c1a; color: #e0dfd8; }
+    .card { background: #2a2a28; border-color: rgba(255,255,255,0.1); }
+    .ctrl-box { background: #2a2a28; border-color: rgba(255,255,255,0.1); }
+    .tbl th { background: #222220; color: #9c9a90; border-color: rgba(255,255,255,0.1); }
+    .tbl td { border-color: rgba(255,255,255,0.07); }
+    canvas { border-color: rgba(255,255,255,0.12); background: #222220; }
+    .section-title { color: #c2c0b6; }
+    .algo-box { background: #1a2230; border-color: #1D9E75; color: #9FE1CB; }
+    .algo-box .kw { color: #5DCAA5; }
+    .algo-box .num { color: #EF9F27; }
+    .algo-box .cmt { color: #888780; }
+    .badge { background: #0F4030; color: #5DCAA5; }
+    input[type=range]::-webkit-slider-thumb { background: #1D9E75; }
+    input[type=range]::-webkit-slider-runnable-track { background: rgba(255,255,255,0.15); }
+    .hi td { background: rgba(29,158,117,0.15); color: #5DCAA5 !important; }
+  }
+
+  .wrapper {
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  header {
+    margin-bottom: 24px;
+  }
+
+  header h1 {
+    font-size: 22px;
+    font-weight: 600;
+    color: #C00000;
+    margin-bottom: 4px;
+  }
+
+  header p {
+    font-size: 14px;
+    color: #73726c;
+    line-height: 1.6;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    header p { color: #9c9a90; }
+  }
+
+  .badge {
+    display: inline-block;
+    background: #E1F5EE;
+    color: #0F6E56;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  /* Algo box */
+  .algo-box {
+    background: #EAF3DE;
+    border: 1.5px solid #3B6D11;
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 13.5px;
+    line-height: 1.9;
+    margin-bottom: 20px;
+    color: #173404;
+    overflow-x: auto;
+  }
+
+  .algo-box .kw  { color: #0D47A1; font-weight: 600; }
+  .algo-box .fn  { color: #000000; font-weight: 600; }
+  .algo-box .num { color: #2E7D32; }
+  .algo-box .cmt { color: #888780; font-style: italic; }
+  .algo-box .op  { color: #C00000; }
+
+  .tdol {
+    margin-top: 10px;
+    border-top: 1px solid rgba(59,109,17,0.3);
+    padding-top: 10px;
+  }
+
+  .tdol table { border-collapse: collapse; }
+  .tdol th {
+    text-align: left;
+    font-weight: 600;
+    padding: 2px 24px 2px 0;
+    font-size: 13px;
+    color: #C00000;
+  }
+  .tdol td {
+    padding: 1px 24px 1px 0;
+    font-size: 13px;
+    color: inherit;
+  }
+
+  /* Controls */
+  .ctrl-box {
+    background: #ffffff;
+    border: 0.5px solid rgba(0,0,0,0.12);
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+  }
+
+  .ctrl {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 14px;
+    color: #73726c;
+  }
+
+  .ctrl input[type=range] {
+    flex: 1;
+    accent-color: #1D9E75;
+    height: 4px;
+    cursor: pointer;
+  }
+
+  .ctrl .n-display {
+    font-size: 22px;
+    font-weight: 600;
+    color: #1D9E75;
+    min-width: 42px;
+    text-align: right;
+  }
+
+  /* Result cards */
+  .result-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 500px) {
+    .result-row { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .card {
+    background: #ffffff;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    border-radius: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+
+  .card-val {
+    font-size: 18px;
+    font-weight: 600;
+    color: #1a1a18;
+    letter-spacing: -0.3px;
+  }
+
+  .card-val.green { color: #0F6E56; }
+
+  @media (prefers-color-scheme: dark) {
+    .card-val { color: #e0dfd8; }
+    .card-val.green { color: #5DCAA5; }
+  }
+
+  .card-lbl {
+    font-size: 11px;
+    color: #73726c;
+    margin-top: 3px;
+  }
+
+  /* Canvas */
+  canvas {
+    display: block;
+    width: 100%;
+    border-radius: 10px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    background: #ffffff;
+    margin-bottom: 16px;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    canvas { background: #222220; }
+  }
+
+  /* Table */
+  .section-title {
+    font-size: 13px;
+    font-weight: 500;
+    color: #73726c;
+    margin-bottom: 8px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #ffffff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 0.5px solid rgba(0,0,0,0.1);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    .tbl { background: #222220; border-color: rgba(255,255,255,0.1); }
+  }
+
+  .tbl th {
+    background: #f5f5f3;
+    padding: 8px 14px;
+    text-align: right;
+    font-weight: 500;
+    color: #73726c;
+    border-bottom: 0.5px solid rgba(0,0,0,0.1);
+    font-size: 12px;
+  }
+
+  .tbl th:first-child { text-align: left; }
+
+  .tbl td {
+    padding: 7px 14px;
+    text-align: right;
+    border-bottom: 0.5px solid rgba(0,0,0,0.06);
+    font-family: 'Consolas', monospace;
+    font-size: 12.5px;
+  }
+
+  .tbl td:first-child {
+    text-align: left;
+    font-weight: 600;
+    font-family: system-ui, sans-serif;
+  }
+
+  .tbl tr:last-child td { border-bottom: none; }
+
+  .hi td {
+    background: rgba(29,158,117,0.08);
+    color: #0F6E56;
+    font-weight: 600;
+  }
+
+  .footer {
+    margin-top: 20px;
+    font-size: 12px;
+    color: #888780;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <header>
+    <div class="badge">Exercice B — 4SI ABN Academy</div>
+    <h1>Méthode des trapèzes — ∫₀^π sin(x) dx</h1>
+    <p>Démonstration interactive de la convergence vers la valeur exacte 2.<br>
+       Déplace le curseur pour observer l'effet du nombre de subdivisions <em>n</em>.</p>
+  </header>
+
+  <!-- Algorithme -->
+  <div class="algo-box">
+    <span class="kw">Fonction</span> <span class="fn">Aire_Trapeze</span> (a : <span class="kw">Réel</span>, b : <span class="kw">Réel</span>, n : <span class="kw">Entier</span>) : <span class="kw">Réel</span><br>
+    <span class="kw">DEBUT</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;h &larr; (b - a) / n<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;S &larr; f(a) + f(b) &nbsp;&nbsp;<span class="cmt">{ bornes : sin(0)+sin(π) = 0 }</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Pour</span> i <span class="kw">de</span> <span class="num">1</span> <span class="kw">à</span> n - <span class="num">1</span> <span class="kw">Faire</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;S &larr; S + <span class="num">2</span> * f(a + i * h)<br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Fin Pour</span><br>
+    &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> S * h / <span class="num">2</span><br>
+    <span class="kw">FIN</span>
+
+    <div class="tdol">
+      <table>
+        <tr><th>T.D.O.L</th><th></th></tr>
+        <tr><th>Objet</th><th>Type / Nature</th></tr>
+        <tr><td>h, S</td><td>Réel</td></tr>
+        <tr><td>i</td><td>Entier</td></tr>
+        <tr><td>f</td><td>Fonction</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <!-- Contrôle n -->
+  <div class="ctrl-box">
+    <div class="ctrl">
+      <span>Nombre de subdivisions <strong>n</strong> :</span>
+      <input type="range" id="nSlider" min="1" max="64" value="4" oninput="update(+this.value)">
+      <span class="n-display" id="nVal">4</span>
+    </div>
+  </div>
+
+  <!-- Canvas -->
+  <canvas id="cvs" height="240"></canvas>
+
+  <!-- Résultats -->
+  <div class="result-row">
+    <div class="card">
+      <div class="card-val" id="rArea">—</div>
+      <div class="card-lbl">Aire calculée</div>
+    </div>
+    <div class="card">
+      <div class="card-val green">2.00000000</div>
+      <div class="card-lbl">Valeur exacte</div>
+    </div>
+    <div class="card">
+      <div class="card-val" id="rErr">—</div>
+      <div class="card-lbl">Erreur absolue</div>
+    </div>
+    <div class="card">
+      <div class="card-val" id="rPct">—</div>
+      <div class="card-lbl">Erreur %</div>
+    </div>
+  </div>
+
+  <!-- Table de convergence -->
+  <div class="section-title">Tableau de convergence</div>
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th>n</th>
+        <th>Aire approchée</th>
+        <th>Erreur absolue</th>
+        <th>Gain (×4 ?)</th>
+      </tr>
+    </thead>
+    <tbody id="tblBody"></tbody>
+  </table>
+
+  <div class="footer">
+    ABN Academy — 4SI &nbsp;|&nbsp; Algorithmes d'approximation &nbsp;|&nbsp;
+    La convergence est d'ordre 2 : doubler n divise l'erreur par 4.
+  </div>
+
+</div>
+
+<script>
+const PI = Math.PI;
+const f  = x => Math.sin(x);
+const EXACT = 2;
+
+function trapeze(a, b, n) {
+  const h = (b - a) / n;
+  let S = f(a) + f(b);
+  for (let i = 1; i < n; i++) S += 2 * f(a + i * h);
+  return S * h / 2;
+}
+
+function update(n) {
+  document.getElementById('nVal').textContent = n;
+  const area = trapeze(0, PI, n);
+  const err  = Math.abs(area - EXACT);
+  const pct  = err / EXACT * 100;
+
+  document.getElementById('rArea').textContent = area.toFixed(8);
+  document.getElementById('rErr').textContent  = err.toFixed(8);
+  document.getElementById('rPct').textContent  = pct.toFixed(4) + ' %';
+
+  drawCanvas(n, area);
+  buildTable(n);
+}
+
+function drawCanvas(n, area) {
+  const cvs = document.getElementById('cvs');
+  const W   = cvs.offsetWidth || 700;
+  cvs.width = W * devicePixelRatio;
+  cvs.height = 240 * devicePixelRatio;
+  cvs.style.height = '240px';
+
+  const ctx = cvs.getContext('2d');
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+
+  const isDark = matchMedia('(prefers-color-scheme:dark)').matches;
+  const H = 240;
+
+  const pad = { l:46, r:16, t:20, b:38 };
+  const gW  = W - pad.l - pad.r;
+  const gH  = H - pad.t - pad.b;
+
+  const toX = v => pad.l + (v / PI) * gW;
+  const toY = v => pad.t + gH - v * gH;
+
+  const gridCol  = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.06)';
+  const axCol    = isDark ? 'rgba(255,255,255,0.3)'  : 'rgba(0,0,0,0.35)';
+  const txtCol   = isDark ? '#9c9a90' : '#73726c';
+  const curveCol = '#185FA5';
+  const trapFill = isDark ? 'rgba(29,158,117,0.22)' : 'rgba(29,158,117,0.15)';
+  const trapStrk = isDark ? '#1D9E75' : '#0F6E56';
+  const exactCol = isDark ? '#5DCAA5' : '#0F6E56';
+
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx.strokeStyle = gridCol; ctx.lineWidth = 0.5;
+  [0.25, 0.5, 0.75, 1].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(pad.l, toY(v)); ctx.lineTo(pad.l + gW, toY(v)); ctx.stroke();
+  });
+
+  // Trapezoids
+  const h = PI / n;
+  for (let i = 0; i < n; i++) {
+    const x0 = i * h, x1 = (i + 1) * h;
+    const y0 = f(x0),  y1 = f(x1);
+    ctx.fillStyle   = trapFill;
+    ctx.strokeStyle = trapStrk;
+    ctx.lineWidth   = 0.8;
+    ctx.beginPath();
+    ctx.moveTo(toX(x0), toY(0));
+    ctx.lineTo(toX(x0), toY(y0));
+    ctx.lineTo(toX(x1), toY(y1));
+    ctx.lineTo(toX(x1), toY(0));
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // Exact curve
+  ctx.strokeStyle = curveCol; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (let px = 0; px <= gW; px++) {
+    const xv = (px / gW) * PI;
+    const yv = f(xv);
+    px === 0 ? ctx.moveTo(toX(xv), toY(yv)) : ctx.lineTo(toX(xv), toY(yv));
+  }
+  ctx.stroke();
+
+  // Axes
+  ctx.strokeStyle = axCol; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(pad.l, pad.t - 4); ctx.lineTo(pad.l, toY(0) + 4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(pad.l - 4, toY(0)); ctx.lineTo(pad.l + gW + 4, toY(0)); ctx.stroke();
+
+  // Axis labels
+  ctx.fillStyle = txtCol; ctx.font = '11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ['0', 'π/4', 'π/2', '3π/4', 'π'].forEach((lbl, i) => {
+    const x = pad.l + (i / 4) * gW;
+    ctx.fillText(lbl, x, toY(0) + 16);
+  });
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  [0.25, 0.5, 0.75, 1.0].forEach(v => {
+    ctx.fillText(v.toFixed(2), pad.l - 6, toY(v));
+  });
+
+  // Area label top-right
+  ctx.fillStyle = exactCol;
+  ctx.font = '500 13px system-ui, sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillText('Aire ≈ ' + area.toFixed(6), pad.l + gW - 4, pad.t + 2);
+}
+
+function buildTable(currentN) {
+  const ns = [2, 4, 8, 16, 32, 64, 128, 256];
+  const tbody = document.getElementById('tblBody');
+  tbody.innerHTML = '';
+  let prevErr = null;
+  ns.forEach(n => {
+    const a    = trapeze(0, PI, n);
+    const err  = Math.abs(a - EXACT);
+    const gain = prevErr ? (prevErr / err).toFixed(2) + '×' : '—';
+    prevErr = err;
+    const hi = n === currentN ? ' class="hi"' : '';
+    tbody.innerHTML += `<tr${hi}>
+      <td>n = ${n}</td>
+      <td>${a.toFixed(10)}</td>
+      <td>${err.toFixed(10)}</td>
+      <td>${gain}</td>
+    </tr>`;
+  });
+}
+
+window.addEventListener('resize', () => {
+  drawCanvas(+document.getElementById('nSlider').value,
+             trapeze(0, PI, +document.getElementById('nSlider').value));
+});
+
+update(4);
+</script>
+</body>
+</html>
