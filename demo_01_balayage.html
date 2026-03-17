@@ -4,467 +4,574 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Approximation par balayage</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:system-ui,-apple-system,sans-serif;background:#f5f5f3;color:#1a1a18;min-height:100vh}
-@media(prefers-color-scheme:dark){
-  body{background:#1c1c1a;color:#e0dfd8}
-  .card{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
-  .panel{background:#2a2a28;border-color:rgba(255,255,255,0.09)}
-  .tab{color:#9c9a90}.tab.active{color:#fff;border-bottom-color:#C00000}
-  .tab:hover:not(.active){color:#e0dfd8}
-  .algo-box{background:#1a2a1a;border-color:#3B6D11;color:#9FE1CB}
-  .algo-box .kw{color:#5DCAA5}.algo-box .num{color:#EF9F27}.algo-box .cmt{color:#888780}
-  canvas{background:#1e1e1c;border-color:rgba(255,255,255,0.1)}
-  .stat-card{background:#222220;border-color:rgba(255,255,255,0.08)}
-  .info-box{background:#1a1a2e;border-color:#534AB7;color:#CECBF6}
-  .conv-tbl th{background:#222220;color:#9c9a90;border-color:rgba(255,255,255,0.1)}
-  .conv-tbl td{border-color:rgba(255,255,255,0.07)}
-  .hi-row td{background:rgba(192,0,0,0.15);color:#F09595}
-  input[type=range]{accent-color:#C00000}
-  select{background:#2a2a28;border-color:rgba(255,255,255,0.2);color:#e0dfd8}
-}
-.header{background:linear-gradient(135deg,#7B0000,#C00000);color:#fff;padding:20px 24px 16px}
-.header h1{font-size:20px;font-weight:600;margin-bottom:5px}
-.header p{font-size:13px;opacity:.85;line-height:1.6}
-.badge{background:rgba(255,255,255,0.2);border-radius:20px;padding:3px 12px;font-size:12px;font-weight:500}
-.header-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
-.main{max-width:900px;margin:0 auto;padding:20px 16px 40px}
-.tabs{display:flex;border-bottom:1.5px solid rgba(0,0,0,0.1);margin-bottom:20px;overflow-x:auto}
-@media(prefers-color-scheme:dark){.tabs{border-bottom-color:rgba(255,255,255,0.12)}}
-.tab{padding:10px 18px;font-size:14px;font-weight:500;cursor:pointer;border:none;background:none;color:#73726c;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;white-space:nowrap;transition:color .15s}
+body{font-family:'Syne',sans-serif;background:#f8f8f6;color:#111118;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(0,0,0,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,0.035) 1px,transparent 1px);background-size:48px 48px;pointer-events:none;z-index:0}
+.header{position:relative;z-index:10;background:linear-gradient(135deg,#7B0000,#C00000);color:#fff;padding:26px 32px 20px}
+.header-top{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}
+.header h1{font-size:21px;font-weight:800;letter-spacing:-.4px;margin-bottom:4px}
+.header p{font-size:13px;opacity:.8;line-height:1.5}
+.badge{font-family:'JetBrains Mono',monospace;font-size:10px;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.3);border-radius:4px;padding:3px 10px;letter-spacing:.1em;align-self:flex-start}
+.main{max-width:980px;margin:0 auto;padding:24px 20px 48px;position:relative;z-index:10}
+.tabs{display:flex;border-bottom:1.5px solid rgba(0,0,0,0.1);margin-bottom:22px}
+.tab{padding:10px 22px;font-size:14px;font-weight:600;cursor:pointer;border:none;background:none;color:#888890;border-bottom:2.5px solid transparent;margin-bottom:-1.5px;white-space:nowrap;font-family:'Syne',sans-serif;transition:color .15s}
 .tab.active{color:#C00000;border-bottom-color:#C00000}
-.tab:hover:not(.active){color:#1a1a18}
-.panel{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.ctrl-row{display:flex;align-items:center;gap:10px;font-size:13px;color:#73726c;flex:1;min-width:200px}
-.ctrl-row label{min-width:90px;font-weight:500;white-space:nowrap}
-.ctrl-row input[type=range]{flex:1;accent-color:#C00000;cursor:pointer}
-.ctrl-row select{border:0.5px solid rgba(0,0,0,0.18);border-radius:6px;padding:5px 8px;font-size:13px;background:#f9f9f7;cursor:pointer}
-.val-badge{min-width:50px;text-align:right;font-weight:700;color:#C00000;font-size:14px}
-.info-box{background:#EEEDFE;border:1.5px solid #534AB7;border-radius:10px;padding:12px 16px;font-size:13.5px;color:#26215C;line-height:1.7;margin-bottom:14px}
-.info-box strong{color:#C00000}
-canvas{display:block;width:100%;border-radius:10px;border:0.5px solid rgba(0,0,0,0.1);background:#fff;margin-bottom:14px}
-.stats-row{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
-@media(max-width:520px){.stats-row{grid-template-columns:repeat(2,1fr)}}
-.stat-card{background:#fff;border:0.5px solid rgba(0,0,0,0.1);border-radius:10px;padding:11px 10px 9px;text-align:center}
-.stat-val{font-size:15px;font-weight:600;color:#1a1a18;font-family:'Consolas',monospace}
-.stat-val.red{color:#C00000}.stat-val.green{color:#0F6E56}.stat-val.blue{color:#0D47A1}
-@media(prefers-color-scheme:dark){.stat-val{color:#e0dfd8}.stat-val.green{color:#5DCAA5}.stat-val.red{color:#F09595}.stat-val.blue{color:#85B7EB}}
-.stat-lbl{font-size:11px;color:#73726c;margin-top:3px}
-.section-lbl{font-size:12px;font-weight:500;color:#73726c;text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
-.algo-box{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:16px 20px;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:2;margin-bottom:16px;color:#173404;overflow-x:auto}
-.algo-box .kw{color:#0D47A1;font-weight:700}.algo-box .num{color:#2E7D32}.algo-box .cmt{color:#888780;font-style:italic}.algo-box .fn{font-weight:700}
+.tab:hover:not(.active){color:#111118}
+.info{background:#fff5f5;border:1.5px solid rgba(192,0,0,0.2);border-radius:10px;padding:13px 16px;font-size:13.5px;color:#501313;line-height:1.7;margin-bottom:16px}
+.info strong{color:#C00000}
+.ctrl-panel{background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:12px;padding:16px 20px;margin-bottom:14px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+.ctrl-group{display:flex;align-items:center;gap:10px;font-size:13px;color:#888890;flex:1;min-width:180px}
+.ctrl-group label{font-weight:700;color:#111118;white-space:nowrap}
+.ctrl-group input[type=range]{flex:1;accent-color:#C00000;cursor:pointer}
+.vbadge{font-family:'JetBrains Mono',monospace;font-weight:700;color:#C00000;font-size:14px;min-width:54px;text-align:right}
+.step-row{display:flex;align-items:center;gap:8px;margin-bottom:16px;flex-wrap:wrap}
+.btn{padding:8px 16px;border:1px solid rgba(0,0,0,0.12);border-radius:8px;background:#fff;cursor:pointer;font-size:13px;font-weight:600;font-family:'Syne',sans-serif;color:#111118;transition:all .15s}
+.btn:hover{background:#f0f0ee}
+.btn.red{background:#C00000;border-color:#C00000;color:#fff}
+.btn.red:hover{background:#a00000}
+.step-info{font-family:'JetBrains Mono',monospace;font-size:12px;color:#888890;margin-left:4px}
+.step-badge{background:#C00000;color:#fff;border-radius:4px;padding:2px 10px;font-weight:700}
+canvas{display:block;width:100%;border-radius:12px;border:1px solid rgba(0,0,0,0.08);background:#fff;margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:18px}
+@media(max-width:520px){.stats{grid-template-columns:repeat(2,1fr)}}
+.stat{background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:10px;padding:11px 10px 9px;text-align:center}
+.sv{font-size:14px;font-weight:700;font-family:'JetBrains Mono',monospace}
+.sv.r{color:#C00000}.sv.g{color:#0F6E56}.sv.b{color:#0D47A1}.sv.o{color:#854F0B}
+.sl{font-size:11px;color:#888890;margin-top:3px}
+.slbl{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#888890;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
+.log{background:#fff;border:1px solid rgba(0,0,0,0.08);border-radius:10px;max-height:190px;overflow-y:auto;font-family:'JetBrains Mono',monospace;font-size:12px}
+.lr{padding:7px 14px;border-bottom:1px solid rgba(0,0,0,0.05);display:grid;gap:4px;align-items:center;color:#888890}
+.lr:last-child{border-bottom:none}
+.lr.cur{background:#fff0f0;color:#C00000;font-weight:700}
+.lr.best{background:#f0fff5;color:#0F6E56;font-weight:600}
+.lr.hdr{background:#f5f5f3;color:#888890;font-weight:600;position:sticky;top:0;border-bottom:1px solid rgba(0,0,0,0.08)}
+.algo{background:#EAF3DE;border:1.5px solid #3B6D11;border-radius:10px;padding:15px 20px;font-family:'JetBrains Mono',monospace;font-size:13px;line-height:2;margin-bottom:14px;color:#173404;overflow-x:auto}
+.algo .kw{color:#0D47A1;font-weight:700}.algo .num{color:#2E7D32}.algo .cmt{color:#888780;font-style:italic}.algo .fn{font-weight:700}
 .tdol-sep{margin-top:10px;border-top:1px solid rgba(59,109,17,0.3);padding-top:10px}
-.tdol-sep table{border-collapse:collapse;font-size:12.5px}
+.tdol-sep table{border-collapse:collapse;font-size:12px}
 .tdol-sep td{padding:1px 28px 1px 0}
-.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:4px}
-.conv-tbl{width:100%;border-collapse:collapse;font-size:13px;background:#fff;border-radius:10px;overflow:hidden;border:0.5px solid rgba(0,0,0,0.1)}
-.conv-tbl th{background:#f5f5f3;padding:9px 14px;text-align:right;font-weight:500;color:#73726c;border-bottom:0.5px solid rgba(0,0,0,0.1);font-size:12px}
-.conv-tbl th:first-child{text-align:left}
-.conv-tbl td{padding:7px 14px;text-align:right;border-bottom:0.5px solid rgba(0,0,0,0.06);font-family:'Consolas',monospace;font-size:12px}
-.conv-tbl td:first-child{text-align:left;font-family:system-ui,sans-serif;font-weight:600}
-.conv-tbl tr:last-child td{border-bottom:none}
-.hi-row td{background:rgba(192,0,0,0.07);color:#C00000;font-weight:700}
-@media(prefers-color-scheme:dark){.conv-tbl{background:#222220;border-color:rgba(255,255,255,0.1)}}
-footer{text-align:center;margin-top:32px;font-size:12px;color:#888780;line-height:1.8}
+.tdol-lbl{font-weight:700;color:#C00000;padding-bottom:3px}
+.conv{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff;border-radius:10px;overflow:hidden;border:1px solid rgba(0,0,0,0.08)}
+.conv th{background:#f5f5f3;padding:8px 12px;text-align:right;font-weight:600;color:#888890;border-bottom:1px solid rgba(0,0,0,0.08);font-size:11.5px}
+.conv th:first-child{text-align:left}
+.conv td{padding:7px 12px;text-align:right;border-bottom:1px solid rgba(0,0,0,0.05);font-family:'JetBrains Mono',monospace;font-size:11.5px}
+.conv td:first-child{text-align:left;font-family:'Syne',sans-serif;font-weight:600}
+.conv tr:last-child td{border-bottom:none}
+.conv tr.hi td{background:#fff5f5;color:#C00000;font-weight:700}
+footer{text-align:center;margin-top:32px;font-size:12px;color:#888890;line-height:1.8;font-family:'JetBrains Mono',monospace}
 </style>
 </head>
 <body>
+
 <div class="header">
   <div class="header-top">
     <div>
       <h1>Approximation par balayage</h1>
-      <p>On fait varier x par petits pas et on note la valeur qui satisfait le mieux la condition.</p>
+      <p>On fait varier x pas à pas — à chaque étape on évalue f(x) et on mémorise le meilleur résultat.</p>
     </div>
-    <div class="badge">ABN Academy — 4SI</div>
+    <span class="badge">ABN Academy — 4SI</span>
   </div>
 </div>
+
 <div class="main">
   <div class="tabs">
     <button class="tab active" onclick="switchTab('ex1',this)">Exercice 1 — Volume max</button>
     <button class="tab" onclick="switchTab('ex2',this)">Exercice 2 — Aire cible</button>
-    <button class="tab" onclick="switchTab('principe',this)">Principe général</button>
   </div>
   <div id="tab-ex1"></div>
   <div id="tab-ex2" style="display:none"></div>
-  <div id="tab-principe" style="display:none"></div>
-  <footer>ABN Academy · 4SI · Algorithmes d'approximation<br>La précision augmente quand le pas diminue — mais le temps de calcul augmente.</footer>
+  <footer>ABN Academy · 4SI · Algorithmes d'approximation<br>La précision est directement liée au pas — diviser le pas par 10 multiplie les itérations par 10.</footer>
 </div>
+
 <script>
-const TABS = {};
+/* ══════════════════════════════════════
+   EX 1 — Volume max de la boîte
+══════════════════════════════════════ */
+const Vfn = x => 4*x*x*x - 40*x*x + 100*x;
+const XOPT = 5/3, VOPT = Vfn(XOPT);
+const PAS1 = [0.5, 0.1, 0.01, 0.001];
+let E1 = { pas:0.1, steps:[], cur:0, timer:null, playing:false };
+
+function buildSteps1(pas){
+  const s=[]; let x=0, vmax=0, xmax=0;
+  while(x < 5 - 1e-12){
+    x = Math.round((x+pas)*1e10)/1e10;
+    const v = Vfn(x);
+    const best = v > vmax;
+    if(best){ xmax=x; vmax=v; }
+    s.push({x, v, xmax, vmax, best});
+  }
+  return s;
+}
 
 function buildEx1(){
-  const el = document.getElementById('tab-ex1');
+  const el=document.getElementById('tab-ex1');
   if(el.dataset.built) return; el.dataset.built='1';
   el.innerHTML=`
-    <div class="info-box">
-      <strong>Problème :</strong> Carton carré 10×10 cm. On découpe des carrés de côté x aux 4 coins.
-      Volume = x(10−2x)². Quelle valeur de x maximise le volume ?
-      La solution analytique est x = 5/3 ≈ 1.667 cm → V_max ≈ 74.07 cm³.
+    <div class="info">
+      <strong>Problème :</strong> Carton 10×10 cm — on découpe des carrés de côté <strong>x</strong> aux quatre coins.
+      Volume = x(10−2x)² = 4x³ − 40x² + 100x.
+      Solution exacte : x = 5/3 ≈ <strong>1.667 cm</strong>, V_max ≈ <strong>74.07 cm³</strong>.
     </div>
-    <div class="panel">
-      <div class="ctrl-row"><label>Pas de variation :</label>
-        <input type="range" id="pas1" min="1" max="5" value="2" step="1" oninput="refreshEx1(pasValues[+this.value])">
-        <span class="val-badge" id="pv1">0.01</span>
+    <div class="ctrl-panel">
+      <div class="ctrl-group">
+        <label>Pas :</label>
+        <input type="range" id="p1r" min="0" max="3" value="1" step="1" oninput="setPas1(PAS1[+this.value])">
+        <span class="vbadge" id="p1v">0.1</span>
       </div>
+      <div style="font-size:13px;color:#888890">Total : <strong id="tot1" style="color:#0D47A1;font-family:'JetBrains Mono',monospace">—</strong> itérations</div>
     </div>
-    <canvas id="cvs1" height="280"></canvas>
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-val red" id="s1-x">—</div><div class="stat-lbl">x optimal (cm)</div></div>
-      <div class="stat-card"><div class="stat-val green" id="s1-v">—</div><div class="stat-lbl">Volume max (cm³)</div></div>
-      <div class="stat-card"><div class="stat-val blue" id="s1-iter">—</div><div class="stat-lbl">Itérations</div></div>
-      <div class="stat-card"><div class="stat-val" id="s1-err">—</div><div class="stat-lbl">Erreur sur x</div></div>
+    <div class="step-row">
+      <button class="btn red" id="btn1" onclick="togglePlay1()">▶ Lancer</button>
+      <button class="btn" onclick="go1(-1)">← Préc.</button>
+      <button class="btn" onclick="go1(1)">Suiv. →</button>
+      <button class="btn" onclick="end1()">⟶| Fin</button>
+      <button class="btn" onclick="reset1()">↺ Reset</button>
+      <span class="step-info">Étape <span class="step-badge" id="sl1">1</span></span>
     </div>
-    <div class="section-lbl">Algorithme ABN</div>
-    <div class="algo-box">
+    <canvas id="c1" height="300"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="sv b" id="s1x">—</div><div class="sl">x courant</div></div>
+      <div class="stat"><div class="sv o" id="s1v">—</div><div class="sl">V(x) courant</div></div>
+      <div class="stat"><div class="sv r" id="s1xm">—</div><div class="sl">x meilleur ★</div></div>
+      <div class="stat"><div class="sv g" id="s1vm">—</div><div class="sl">Vmax trouvé ★</div></div>
+    </div>
+    <div class="slbl">Journal — 5 dernières étapes</div>
+    <div class="log" id="lg1"></div>
+    <br>
+    <div class="slbl">Algorithme ABN</div>
+    <div class="algo">
 <span class="kw">Fonction</span> <span class="fn">Volume_max</span> (pas : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
 <span class="kw">DEBUT</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;Vmax ← <span class="num">0</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;x ← <span class="num">0</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;Vmax &larr; <span class="num">0</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;x &larr; <span class="num">0</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x ← x + pas<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V ← <span class="num">4</span>*x*x*x - <span class="num">40</span>*x*x + <span class="num">100</span>*x<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> V &gt; Vmax <span class="kw">Alors</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Xmax ← x<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Vmax ← V<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x &larr; x + pas<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;V &larr; <span class="num">4</span>×x³ &minus; <span class="num">40</span>×x² + <span class="num">100</span>×x<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> V > Vmax <span class="kw">Alors</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Xmax &larr; x &nbsp;&nbsp;<span class="cmt">{ nouveau meilleur }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Vmax &larr; V<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">FinSi</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> (x ≥ <span class="num">5</span>)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> (x &ge; <span class="num">5</span>)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> Xmax<br>
 <span class="kw">FIN</span>
       <div class="tdol-sep"><table>
         <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
-        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td style="font-weight:600;padding-right:28px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
         <tr><td>Vmax, V, x, Xmax</td><td>Réel</td></tr>
       </table></div>
     </div>
-    <div class="section-lbl">Convergence selon le pas</div>
-    <table class="conv-tbl"><thead><tr><th>Pas</th><th>x optimal</th><th>Volume max</th><th>Erreur sur x</th><th>Itérations</th></tr></thead>
-    <tbody id="tbl1"></tbody></table>`;
-  refreshEx1(0.01);
+    <div class="slbl">Convergence selon le pas</div>
+    <table class="conv"><thead><tr><th>Pas</th><th>x optimal</th><th>V max (cm³)</th><th>Erreur |x − 5/3|</th><th>Itérations</th></tr></thead>
+    <tbody id="tc1"></tbody></table>`;
+  setPas1(0.1);
 }
 
-const pasValues = [null, 0.1, 0.01, 0.001, 0.0001, 0.00001];
-const V = x => 4*x*x*x - 40*x*x + 100*x;
-const XEXACT = 5/3, VEXACT = V(5/3);
-
-function refreshEx1(pas){
-  document.getElementById('pv1').textContent = pas;
-  let xmax=0, vmax=0, x=0, iter=0;
-  while(x < 5){ x+=pas; iter++; const v=V(x); if(v>vmax){xmax=x;vmax=v;} }
-  document.getElementById('s1-x').textContent = xmax.toFixed(6);
-  document.getElementById('s1-v').textContent = vmax.toFixed(4);
-  document.getElementById('s1-iter').textContent = iter;
-  document.getElementById('s1-err').textContent = Math.abs(xmax-XEXACT).toFixed(6);
-  drawEx1(xmax, pas);
-  buildTbl1();
+function setPas1(pas){
+  E1.pas=pas;
+  document.getElementById('p1v').textContent=pas;
+  E1.steps=buildSteps1(pas);
+  document.getElementById('tot1').textContent=E1.steps.length;
+  reset1(false);
 }
 
-function drawEx1(xopt, pas){
-  const cvs=document.getElementById('cvs1');
-  const dpr=devicePixelRatio||1, Wl=cvs.offsetWidth||700, Hl=280;
-  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
-  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
-  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
-  const pad={l:54,r:20,t:24,b:38};
-  const gW=Wl-pad.l-pad.r, gH=Hl-pad.t-pad.b;
-  const toX=v=>pad.l+(v/5)*gW;
-  const toY=v=>pad.t+(1-v/80)*gH;
-  const axC=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)';
-  const txtC=isDark?'#9c9a90':'#73726c';
-  const gridC=isDark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
-  ctx.clearRect(0,0,Wl,Hl);
-  // Grid
-  [20,40,60,80].forEach(v=>{ctx.strokeStyle=gridC;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(pad.l,toY(v));ctx.lineTo(pad.l+gW,toY(v));ctx.stroke()});
-  // Curve fill
-  ctx.fillStyle=isDark?'rgba(192,0,0,0.1)':'rgba(192,0,0,0.07)';
-  ctx.beginPath(); ctx.moveTo(toX(0),toY(0));
-  for(let px=0;px<=gW;px++){const xv=(px/gW)*5;ctx.lineTo(toX(xv),toY(V(xv)));}
-  ctx.lineTo(toX(5),toY(0)); ctx.closePath(); ctx.fill();
-  // Curve
-  ctx.strokeStyle='#C00000'; ctx.lineWidth=2.5;
-  ctx.beginPath();
-  for(let px=0;px<=gW;px++){const xv=(px/gW)*5;px===0?ctx.moveTo(toX(xv),toY(V(xv))):ctx.lineTo(toX(xv),toY(V(xv)));}
-  ctx.stroke();
-  // Balayage points
-  let x=0;
-  while(x<5){ x+=pas; const v=V(x);
-    ctx.fillStyle=isDark?'rgba(255,200,0,0.5)':'rgba(192,100,0,0.4)';
-    ctx.beginPath(); ctx.arc(toX(x),toY(v),2,0,2*Math.PI); ctx.fill();
-  }
-  // Optimal point
-  ctx.fillStyle='#C00000';
-  ctx.beginPath(); ctx.arc(toX(xopt),toY(V(xopt)),7,0,2*Math.PI); ctx.fill();
-  ctx.fillStyle='#fff';
-  ctx.beginPath(); ctx.arc(toX(xopt),toY(V(xopt)),3.5,0,2*Math.PI); ctx.fill();
-  // Vertical dashed line
-  ctx.strokeStyle='rgba(192,0,0,0.5)'; ctx.lineWidth=1; ctx.setLineDash([5,4]);
-  ctx.beginPath(); ctx.moveTo(toX(xopt),toY(V(xopt))); ctx.lineTo(toX(xopt),toY(0)); ctx.stroke();
-  ctx.setLineDash([]);
-  // Exact solution line
-  ctx.strokeStyle=isDark?'rgba(29,158,117,0.6)':'rgba(15,110,86,0.5)'; ctx.lineWidth=1; ctx.setLineDash([3,4]);
-  ctx.beginPath(); ctx.moveTo(toX(XEXACT),toY(0)); ctx.lineTo(toX(XEXACT),toY(VEXACT)); ctx.stroke();
-  ctx.setLineDash([]);
-  // Labels
-  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='11px system-ui'; ctx.textAlign='left';
-  ctx.fillText('x = 5/3 (exact)',toX(XEXACT)+4,toY(VEXACT)+14);
-  // Axes
-  ctx.strokeStyle=axC; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,toY(0)+4); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(pad.l-4,toY(0)); ctx.lineTo(pad.l+gW+4,toY(0)); ctx.stroke();
-  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
-  [0,1,2,3,4,5].forEach(v=>ctx.fillText(v,toX(v),toY(0)+6));
-  ctx.textAlign='right'; ctx.textBaseline='middle';
-  [20,40,60,80].forEach(v=>ctx.fillText(v,pad.l-6,toY(v)));
-  // Title
-  ctx.fillStyle=isDark?'#F09595':'#C00000'; ctx.font='500 12px system-ui';
-  ctx.textAlign='left'; ctx.textBaseline='top';
-  ctx.fillText('V(x) = 4x³ − 40x² + 100x  [x ∈ ]0, 5[]',pad.l+4,pad.t+2);
+function reset1(rebuild=true){
+  stopPlay1();
+  E1.cur=0;
+  draw1(); stats1(); log1();
+  if(rebuild) conv1();
 }
 
-function buildTbl1(){
-  const plist=[0.1,0.01,0.001,0.0001,0.00001];
-  let html='';
-  plist.forEach(pas=>{
-    let xmax=0,vmax=0,x=0,iter=0;
-    while(x<5){x+=pas;iter++;const v=V(x);if(v>vmax){xmax=x;vmax=v;}}
-    const err=Math.abs(xmax-XEXACT);
-    const pval=document.getElementById('pv1')?.textContent;
-    const hi=String(pas)===String(pval)?' class="hi-row"':'';
-    html+=`<tr${hi}><td>pas = ${pas}</td><td>${xmax.toFixed(7)}</td><td>${vmax.toFixed(4)}</td><td>${err.toFixed(7)}</td><td>${iter}</td></tr>`;
+function go1(d){ stopPlay1(); E1.cur=Math.max(0,Math.min(E1.steps.length-1,E1.cur+d)); draw1();stats1();log1(); }
+function end1(){ stopPlay1(); E1.cur=E1.steps.length-1; draw1();stats1();log1(); }
+
+function togglePlay1(){ E1.playing?stopPlay1():startPlay1(); }
+function startPlay1(){
+  E1.playing=true;
+  document.getElementById('btn1').textContent='⏸ Pause';
+  const spd = E1.steps.length>200?15:E1.steps.length>50?50:150;
+  E1.timer=setInterval(()=>{
+    if(E1.cur<E1.steps.length-1){E1.cur++;draw1();stats1();log1();}
+    else stopPlay1();
+  },spd);
+}
+function stopPlay1(){
+  clearInterval(E1.timer);E1.timer=null;E1.playing=false;
+  const b=document.getElementById('btn1'); if(b) b.textContent='▶ Lancer';
+}
+
+function stats1(){
+  const s=E1.steps,c=s[E1.cur]||s[0];
+  document.getElementById('sl1').textContent=`${E1.cur+1} / ${s.length}`;
+  document.getElementById('s1x').textContent=c.x.toFixed(4);
+  document.getElementById('s1v').textContent=c.v.toFixed(4);
+  document.getElementById('s1xm').textContent=c.xmax.toFixed(4);
+  document.getElementById('s1vm').textContent=c.vmax.toFixed(4);
+}
+
+function log1(){
+  const s=E1.steps,ci=E1.cur;
+  const rows=s.slice(Math.max(0,ci-4),ci+1);
+  const cols='80px 1fr 1fr 1fr 80px';
+  let h=`<div class="lr hdr" style="grid-template-columns:${cols}"><span>#</span><span>x</span><span>V(x)</span><span>Vmax</span><span>Best?</span></div>`;
+  rows.forEach((e,ri)=>{
+    const idx=Math.max(0,ci-4)+ri;
+    const cls=idx===ci?'cur':e.best?'best':'';
+    h+=`<div class="lr ${cls}" style="grid-template-columns:${cols}"><span>${idx+1}</span><span>${e.x.toFixed(4)}</span><span>${e.v.toFixed(4)}</span><span>${e.vmax.toFixed(4)}</span><span>${e.best?'★':''}</span></div>`;
   });
-  document.getElementById('tbl1').innerHTML=html;
+  document.getElementById('lg1').innerHTML=h;
+}
+
+function conv1(){
+  let h='';
+  PAS1.forEach(pas=>{
+    const s=buildSteps1(pas),l=s[s.length-1];
+    const err=Math.abs(l.xmax-XOPT);
+    h+=`<tr class="${pas===E1.pas?'hi':''}"><td>pas = ${pas}</td><td>${l.xmax.toFixed(7)}</td><td>${l.vmax.toFixed(5)}</td><td>${err.toFixed(7)}</td><td>${s.length}</td></tr>`;
+  });
+  const t=document.getElementById('tc1'); if(t) t.innerHTML=h;
+}
+
+function draw1(){
+  const cvs=document.getElementById('c1'); if(!cvs) return;
+  const s=E1.steps,ci=E1.cur,cur=s[ci]||s[0];
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=300;
+  cvs.width=Wl*dpr;cvs.height=Hl*dpr;cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d');ctx.scale(dpr,dpr);
+  const pad={l:54,r:18,t:28,b:40};
+  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
+  const toX=v=>pad.l+(v/5)*gW;
+  const toY=v=>pad.t+(1-v/82)*gH;
+  const y0=toY(0);
+
+  ctx.clearRect(0,0,Wl,Hl);
+
+  // Grid
+  [20,40,60,80].forEach(v=>{
+    ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(pad.l,toY(v));ctx.lineTo(pad.l+gW,toY(v));ctx.stroke();
+  });
+
+  // Curve fill
+  ctx.fillStyle='rgba(192,0,0,0.05)';
+  ctx.beginPath();ctx.moveTo(toX(0),y0);
+  for(let px=0;px<=gW;px++){const xv=px/gW*5;ctx.lineTo(toX(xv),toY(Vfn(xv)));}
+  ctx.lineTo(toX(5),y0);ctx.closePath();ctx.fill();
+
+  // Curve
+  ctx.strokeStyle='rgba(180,0,0,0.22)';ctx.lineWidth=2.5;
+  ctx.beginPath();
+  for(let px=0;px<=gW;px++){const xv=px/gW*5;px===0?ctx.moveTo(toX(xv),toY(Vfn(xv))):ctx.lineTo(toX(xv),toY(Vfn(xv)));}
+  ctx.stroke();
+
+  // ── All visited steps (dots) ──
+  s.slice(0,ci+1).forEach((e,i)=>{
+    const isCur=i===ci;
+    if(isCur) return; // drawn separately
+    const col=e.best?'rgba(15,110,86,0.55)':'rgba(192,0,0,0.22)';
+    ctx.fillStyle=col;
+    ctx.beginPath();ctx.arc(toX(e.x),toY(e.v),e.best?4.5:2.5,0,2*Math.PI);ctx.fill();
+  });
+
+  // ── Best x vertical band ──
+  ctx.fillStyle='rgba(15,110,86,0.07)';
+  ctx.fillRect(toX(cur.xmax)-2,pad.t,4,gH);
+
+  // ── Best point ──
+  ctx.strokeStyle='rgba(15,110,86,0.5)';ctx.lineWidth=1.5;ctx.setLineDash([5,4]);
+  ctx.beginPath();ctx.moveTo(toX(cur.xmax),y0);ctx.lineTo(toX(cur.xmax),toY(cur.vmax));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#0F6E56';
+  ctx.beginPath();ctx.arc(toX(cur.xmax),toY(cur.vmax),7,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(toX(cur.xmax),toY(cur.vmax),3,0,2*Math.PI);ctx.fill();
+
+  // ── Current step — downward arrow + dot ──
+  const cx=toX(cur.x),cy=toY(cur.v);
+  // vertical line from top to point
+  ctx.strokeStyle='#C00000';ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,pad.t+2);ctx.lineTo(cx,cy-9);ctx.stroke();
+  // arrowhead
+  ctx.fillStyle='#C00000';
+  ctx.beginPath();ctx.moveTo(cx,cy-1);ctx.lineTo(cx-7,cy-13);ctx.lineTo(cx+7,cy-13);ctx.closePath();ctx.fill();
+  // dot
+  ctx.beginPath();ctx.arc(cx,cy,5,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,2,0,2*Math.PI);ctx.fill();
+
+  // ── Exact solution ──
+  ctx.strokeStyle='rgba(13,71,161,0.35)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(toX(XOPT),y0);ctx.lineTo(toX(XOPT),toY(VOPT));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#0D47A1';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+  ctx.fillText('x*=5/3',toX(XOPT)+4,toY(VOPT));
+
+  // ── Axes ──
+  ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t-4);ctx.lineTo(pad.l,y0+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l-4,y0);ctx.lineTo(pad.l+gW+4,y0);ctx.stroke();
+  ctx.fillStyle='#888890';ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';
+  [0,1,2,3,4,5].forEach(v=>ctx.fillText(v,toX(v),y0+6));
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  [20,40,60,80].forEach(v=>ctx.fillText(v,pad.l-6,toY(v)));
+
+  // ── Legend top ──
+  ctx.font='500 12px system-ui';ctx.textAlign='left';ctx.textBaseline='top';
+  ctx.fillStyle='#C00000';
+  ctx.fillText(`▼ x = ${cur.x.toFixed(E1.pas<0.01?4:3)}   V(x) = ${cur.v.toFixed(3)}`,pad.l+4,pad.t+2);
+  ctx.fillStyle='#0F6E56';
+  ctx.fillText(`★ Xmax = ${cur.xmax.toFixed(4)}   Vmax = ${cur.vmax.toFixed(3)}`,pad.l+4,pad.t+17);
+}
+
+/* ══════════════════════════════════════
+   EX 2 — Aire cible = 1 cm²
+══════════════════════════════════════ */
+const Afn=x=>-2/3*x*x+2*x;
+const X2EX=(3-Math.sqrt(3))/2;
+const PAS2=[0.5,0.1,0.01,0.001];
+let E2={pas:0.1,steps:[],cur:0,timer:null,playing:false};
+
+function buildSteps2(pas){
+  const s=[]; let X=0;
+  while(true){
+    X=Math.round((X+pas)*1e10)/1e10;
+    const a=Afn(X);
+    s.push({x:X,a,stop:a>=1});
+    if(a>=1||X>=3) break;
+  }
+  return s;
 }
 
 function buildEx2(){
   const el=document.getElementById('tab-ex2');
   if(el.dataset.built) return; el.dataset.built='1';
   el.innerHTML=`
-    <div class="info-box">
+    <div class="info">
       <strong>Problème :</strong> Triangle ABC rectangle. A(x) = −2/3·x² + 2x.
-      Trouver x tel que A(x) soit <strong>le plus proche possible de 1 cm²</strong>.
-      Solution exacte : x = (3 − √3)/2 ≈ 0.634 cm.
+      Trouver x tel que A(x) soit <strong>le plus proche de 1 cm²</strong> sans la dépasser.
+      Solution exacte : x* = (3−√3)/2 ≈ <strong>0.634 cm</strong>.
     </div>
-    <div class="panel">
-      <div class="ctrl-row"><label>Pas de variation :</label>
-        <input type="range" id="pas2" min="1" max="5" value="2" step="1" oninput="refreshEx2(pasValues2[+this.value])">
-        <span class="val-badge" id="pv2">0.01</span>
+    <div class="ctrl-panel">
+      <div class="ctrl-group">
+        <label>Pas :</label>
+        <input type="range" id="p2r" min="0" max="3" value="1" step="1" oninput="setPas2(PAS2[+this.value])">
+        <span class="vbadge" id="p2v">0.1</span>
       </div>
+      <div style="font-size:13px;color:#888890">Total : <strong id="tot2" style="color:#0D47A1;font-family:'JetBrains Mono',monospace">—</strong> itérations</div>
     </div>
-    <canvas id="cvs2" height="280"></canvas>
-    <div class="stats-row">
-      <div class="stat-card"><div class="stat-val red" id="s2-x">—</div><div class="stat-lbl">x trouvé (cm)</div></div>
-      <div class="stat-card"><div class="stat-val green" id="s2-a">—</div><div class="stat-lbl">Aire A(x) (cm²)</div></div>
-      <div class="stat-card"><div class="stat-val blue" id="s2-iter">—</div><div class="stat-lbl">Itérations</div></div>
-      <div class="stat-card"><div class="stat-val" id="s2-err">—</div><div class="stat-lbl">Erreur sur x</div></div>
+    <div class="step-row">
+      <button class="btn red" id="btn2" onclick="togglePlay2()">▶ Lancer</button>
+      <button class="btn" onclick="go2(-1)">← Préc.</button>
+      <button class="btn" onclick="go2(1)">Suiv. →</button>
+      <button class="btn" onclick="end2()">⟶| Fin</button>
+      <button class="btn" onclick="reset2()">↺ Reset</button>
+      <span class="step-info">Étape <span class="step-badge" id="sl2">1</span></span>
     </div>
-    <div class="section-lbl">Algorithme ABN</div>
-    <div class="algo-box">
+    <canvas id="c2" height="300"></canvas>
+    <div class="stats">
+      <div class="stat"><div class="sv b" id="s2x">—</div><div class="sl">x courant</div></div>
+      <div class="stat"><div class="sv o" id="s2a">—</div><div class="sl">A(x) courant</div></div>
+      <div class="stat"><div class="sv r" id="s2res">—</div><div class="sl">Résultat x−pas</div></div>
+      <div class="stat"><div class="sv g" id="s2err">—</div><div class="sl">Erreur sur x</div></div>
+    </div>
+    <div class="slbl">Journal — 5 dernières étapes</div>
+    <div class="log" id="lg2"></div>
+    <br>
+    <div class="slbl">Algorithme ABN</div>
+    <div class="algo">
 <span class="kw">Fonction</span> <span class="fn">Chercher_plus_proche</span> (pas : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
 <span class="kw">DEBUT</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;X ← <span class="num">0</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;X &larr; <span class="num">0</span><br>
 &nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X ← X + pas<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A ← -<span class="num">2</span>/<span class="num">3</span>*(X*X) + <span class="num">2</span>*X<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> (A &ge; <span class="num">1</span>)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> X - pas  <span class="cmt">{ dernier x avant dépassement }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;X &larr; X + pas<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;A &larr; -<span class="num">2</span>/<span class="num">3</span> &times; X&sup2; + <span class="num">2</span> &times; X<br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> (A &ge; <span class="num">1</span>)&nbsp;&nbsp;<span class="cmt">{ on dépasse 1 }</span><br>
+&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> X - pas&nbsp;&nbsp;<span class="cmt">{ dernier x avant dépassement }</span><br>
 <span class="kw">FIN</span>
       <div class="tdol-sep"><table>
         <tr><td class="tdol-lbl" colspan="2">T.D.O.L</td></tr>
-        <tr><td style="font-weight:600;padding-right:30px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
+        <tr><td style="font-weight:600;padding-right:28px">Objet</td><td style="font-weight:600">Type/Nature</td></tr>
         <tr><td>X, A</td><td>Réel</td></tr>
       </table></div>
     </div>
-    <div class="section-lbl">Convergence selon le pas</div>
-    <table class="conv-tbl"><thead><tr><th>Pas</th><th>x trouvé</th><th>A(x)</th><th>Erreur sur x</th></tr></thead>
-    <tbody id="tbl2"></tbody></table>`;
-  refreshEx2(0.01);
+    <div class="slbl">Convergence selon le pas</div>
+    <table class="conv"><thead><tr><th>Pas</th><th>x trouvé (x−pas)</th><th>A(x)</th><th>Erreur |x − x*|</th></tr></thead>
+    <tbody id="tc2"></tbody></table>`;
+  setPas2(0.1);
 }
 
-const pasValues2 = [null,0.1,0.01,0.001,0.0001,0.00001];
-const A2 = x => -2/3*x*x + 2*x;
-const X2EXACT = (3-Math.sqrt(3))/2;
-
-function refreshEx2(pas){
-  document.getElementById('pv2').textContent=pas;
-  let X=0,A,iter=0;
-  do{ X+=pas; A=A2(X); iter++; } while(A<1);
-  const xres=X-pas;
-  document.getElementById('s2-x').textContent=xres.toFixed(7);
-  document.getElementById('s2-a').textContent=A2(xres).toFixed(8);
-  document.getElementById('s2-iter').textContent=iter;
-  document.getElementById('s2-err').textContent=Math.abs(xres-X2EXACT).toFixed(7);
-  drawEx2(xres,pas);
-  buildTbl2();
+function setPas2(pas){
+  E2.pas=pas;
+  document.getElementById('p2v').textContent=pas;
+  E2.steps=buildSteps2(pas);
+  document.getElementById('tot2').textContent=E2.steps.length;
+  reset2(false);
 }
 
-function drawEx2(xres,pas){
-  const cvs=document.getElementById('cvs2');
-  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=280;
-  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
-  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
-  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
-  const pad={l:52,r:20,t:24,b:38};
+function reset2(rebuild=true){ stopPlay2(); E2.cur=0; draw2();stats2();log2(); if(rebuild)conv2(); else conv2(); }
+function go2(d){ stopPlay2(); E2.cur=Math.max(0,Math.min(E2.steps.length-1,E2.cur+d)); draw2();stats2();log2(); }
+function end2(){ stopPlay2(); E2.cur=E2.steps.length-1; draw2();stats2();log2(); }
+function togglePlay2(){ E2.playing?stopPlay2():startPlay2(); }
+function startPlay2(){
+  E2.playing=true;
+  document.getElementById('btn2').textContent='⏸ Pause';
+  const spd=E2.steps.length>30?50:180;
+  E2.timer=setInterval(()=>{
+    if(E2.cur<E2.steps.length-1){E2.cur++;draw2();stats2();log2();}
+    else stopPlay2();
+  },spd);
+}
+function stopPlay2(){
+  clearInterval(E2.timer);E2.timer=null;E2.playing=false;
+  const b=document.getElementById('btn2');if(b)b.textContent='▶ Lancer';
+}
+
+function stats2(){
+  const s=E2.steps,c=s[E2.cur]||s[0];
+  const xres=Math.max(0,c.x-E2.pas);
+  document.getElementById('sl2').textContent=`${E2.cur+1} / ${s.length}`;
+  document.getElementById('s2x').textContent=c.x.toFixed(5);
+  document.getElementById('s2a').textContent=c.a.toFixed(6);
+  document.getElementById('s2res').textContent=c.stop?xres.toFixed(6):'en cours…';
+  document.getElementById('s2err').textContent=c.stop?Math.abs(xres-X2EX).toFixed(6):'—';
+}
+
+function log2(){
+  const s=E2.steps,ci=E2.cur;
+  const rows=s.slice(Math.max(0,ci-4),ci+1);
+  const cols='60px 1fr 1fr 80px 1fr';
+  let h=`<div class="lr hdr" style="grid-template-columns:${cols}"><span>#</span><span>x</span><span>A(x)</span><span>A≥1?</span><span>Décision</span></div>`;
+  rows.forEach((e,ri)=>{
+    const idx=Math.max(0,ci-4)+ri;
+    const cls=idx===ci?(e.stop?'cur best':'cur'):'';
+    const dec=e.stop?'✓ STOP → retourner x−pas':'A < 1, continuer →';
+    h+=`<div class="lr ${cls}" style="grid-template-columns:${cols}"><span>${idx+1}</span><span>${e.x.toFixed(4)}</span><span>${e.a.toFixed(5)}</span><span>${e.a>=1?'✓ OUI':'non'}</span><span>${dec}</span></div>`;
+  });
+  document.getElementById('lg2').innerHTML=h;
+}
+
+function conv2(){
+  let h='';
+  PAS2.forEach(pas=>{
+    const s=buildSteps2(pas),l=s[s.length-1];
+    const xres=Math.max(0,l.x-pas);
+    const err=Math.abs(xres-X2EX);
+    h+=`<tr class="${pas===E2.pas?'hi':''}"><td>pas = ${pas}</td><td>${xres.toFixed(8)}</td><td>${Afn(xres).toFixed(8)}</td><td>${err.toFixed(8)}</td></tr>`;
+  });
+  const t=document.getElementById('tc2');if(t)t.innerHTML=h;
+}
+
+function draw2(){
+  const cvs=document.getElementById('c2');if(!cvs)return;
+  const s=E2.steps,ci=E2.cur,cur=s[ci]||s[0];
+  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=300;
+  cvs.width=Wl*dpr;cvs.height=Hl*dpr;cvs.style.height=Hl+'px';
+  const ctx=cvs.getContext('2d');ctx.scale(dpr,dpr);
+  const pad={l:52,r:18,t:28,b:40};
   const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
   const toX=v=>pad.l+(v/3)*gW;
-  const toY=v=>pad.t+(1-v/1.4)*gH;
-  const axC=isDark?'rgba(255,255,255,0.28)':'rgba(0,0,0,0.35)';
-  const txtC=isDark?'#9c9a90':'#73726c';
-  const gridC=isDark?'rgba(255,255,255,0.07)':'rgba(0,0,0,0.06)';
-  ctx.clearRect(0,0,Wl,Hl);
-  [0.25,0.5,0.75,1.0,1.25].forEach(v=>{ctx.strokeStyle=gridC;ctx.lineWidth=0.5;ctx.beginPath();ctx.moveTo(pad.l,toY(v));ctx.lineTo(pad.l+gW,toY(v));ctx.stroke()});
-  // Target line y=1
-  ctx.strokeStyle=isDark?'rgba(29,158,117,0.7)':'rgba(15,110,86,0.6)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
-  ctx.beginPath(); ctx.moveTo(pad.l,toY(1)); ctx.lineTo(pad.l+gW,toY(1)); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.fillStyle=isDark?'#5DCAA5':'#0F6E56'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='bottom';
-  ctx.fillText('Cible : A = 1 cm²',pad.l+4,toY(1)-4);
-  // Curve fill
-  ctx.fillStyle=isDark?'rgba(192,0,0,0.1)':'rgba(192,0,0,0.07)';
-  ctx.beginPath(); ctx.moveTo(toX(0),toY(0));
-  for(let px=0;px<=gW;px++){const xv=(px/gW)*3;ctx.lineTo(toX(xv),toY(A2(xv)));}
-  ctx.lineTo(toX(3),toY(0)); ctx.closePath(); ctx.fill();
-  // Curve
-  ctx.strokeStyle='#C00000'; ctx.lineWidth=2.5;
-  ctx.beginPath();
-  for(let px=0;px<=gW;px++){const xv=(px/gW)*3;px===0?ctx.moveTo(toX(xv),toY(A2(xv))):ctx.lineTo(toX(xv),toY(A2(xv)));}
-  ctx.stroke();
-  // Balayage points
-  let Xb=0;
-  while(A2(Xb)<1&&Xb<3){Xb+=pas;
-    ctx.fillStyle=isDark?'rgba(255,200,0,0.5)':'rgba(192,100,0,0.4)';
-    ctx.beginPath();ctx.arc(toX(Xb),toY(A2(Xb)),2,0,2*Math.PI);ctx.fill();}
-  // Found point
-  ctx.fillStyle='#C00000';
-  ctx.beginPath(); ctx.arc(toX(xres),toY(A2(xres)),7,0,2*Math.PI); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(toX(xres),toY(A2(xres)),3.5,0,2*Math.PI); ctx.fill();
-  // Dashed lines to axes
-  ctx.strokeStyle='rgba(192,0,0,0.4)'; ctx.lineWidth=1; ctx.setLineDash([4,4]);
-  ctx.beginPath(); ctx.moveTo(toX(xres),toY(A2(xres))); ctx.lineTo(toX(xres),toY(0)); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(toX(xres),toY(A2(xres))); ctx.lineTo(toX(0),toY(A2(xres))); ctx.stroke();
-  ctx.setLineDash([]);
-  // Axes
-  ctx.strokeStyle=axC; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(pad.l,pad.t-4); ctx.lineTo(pad.l,toY(0)+4); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(pad.l-4,toY(0)); ctx.lineTo(pad.l+gW+4,toY(0)); ctx.stroke();
-  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
-  [0,0.5,1,1.5,2,2.5,3].forEach(v=>ctx.fillText(v,toX(v),toY(0)+6));
-  ctx.textAlign='right'; ctx.textBaseline='middle';
-  [0.25,0.5,0.75,1.0,1.25].forEach(v=>ctx.fillText(v.toFixed(2),pad.l-6,toY(v)));
-  ctx.fillStyle=isDark?'#F09595':'#C00000'; ctx.font='500 12px system-ui';
-  ctx.textAlign='left'; ctx.textBaseline='top';
-  ctx.fillText('A(x) = −2/3·x² + 2x',pad.l+4,pad.t+2);
-}
+  const toY=v=>pad.t+(1-v/1.45)*gH;
+  const y0=toY(0);
 
-function buildTbl2(){
-  const plist=[0.1,0.01,0.001,0.0001,0.00001];
-  let html='';
-  plist.forEach(pas=>{
-    let X=0,A;
-    do{X+=pas;A=A2(X);}while(A<1);
-    const xr=X-pas;
-    const err=Math.abs(xr-X2EXACT);
-    const pval=document.getElementById('pv2')?.textContent;
-    const hi=String(pas)===String(pval)?' class="hi-row"':'';
-    html+=`<tr${hi}><td>pas = ${pas}</td><td>${xr.toFixed(8)}</td><td>${A2(xr).toFixed(8)}</td><td>${err.toFixed(8)}</td></tr>`;
+  ctx.clearRect(0,0,Wl,Hl);
+
+  // Grid
+  [0.25,0.5,0.75,1.0,1.25].forEach(v=>{
+    ctx.strokeStyle='rgba(0,0,0,0.05)';ctx.lineWidth=0.5;
+    ctx.beginPath();ctx.moveTo(pad.l,toY(v));ctx.lineTo(pad.l+gW,toY(v));ctx.stroke();
   });
-  document.getElementById('tbl2').innerHTML=html;
-}
 
-function buildPrincipe(){
-  const el=document.getElementById('tab-principe');
-  if(el.dataset.built) return; el.dataset.built='1';
-  el.innerHTML=`
-    <div class="info-box">
-      <strong>Principe du balayage :</strong> On fait varier x de a à b avec un pas fixe.
-      À chaque étape, on vérifie une condition. La précision est directement liée au pas choisi.
-    </div>
-    <canvas id="cvsp" height="220"></canvas>
-    <div class="panel">
-      <div class="ctrl-row"><label>Pas :</label>
-        <input type="range" id="pasp" min="1" max="4" value="2" step="1" oninput="refreshPrincipe(pasVp[+this.value])">
-        <span class="val-badge" id="pvp">0.5</span>
-      </div>
-    </div>
-    <div class="section-lbl">Structure générale</div>
-    <div class="algo-box">
-<span class="cmt">{ Forme générale d'un algorithme de balayage }</span><br>
-<span class="kw">Fonction</span> <span class="fn">Balayage</span> (pas : <span class="kw">Réel</span>) : <span class="kw">Réel</span><br>
-<span class="kw">DEBUT</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;meilleur ← valeur_initiale<br>
-&nbsp;&nbsp;&nbsp;&nbsp;x ← a  <span class="cmt">{ point de départ }</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Répéter</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;x ← x + pas<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;résultat ← f(x)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Si</span> condition(résultat) <span class="kw">Alors</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;meilleur ← x<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">FinSi</span><br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Jusqu'à</span> (x ≥ b)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;<span class="kw">Retourner</span> meilleur<br>
-<span class="kw">FIN</span>
-    </div>`;
-  refreshPrincipe(0.5);
-}
+  // Target line A=1
+  ctx.strokeStyle='rgba(13,71,161,0.55)';ctx.lineWidth=1.8;ctx.setLineDash([7,4]);
+  ctx.beginPath();ctx.moveTo(pad.l,toY(1));ctx.lineTo(pad.l+gW,toY(1));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#0D47A1';ctx.font='600 12px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+  ctx.fillText('Cible A = 1 cm²',pad.l+4,toY(1)-4);
 
-const pasVp=[null,0.5,0.25,0.1,0.05];
+  // Zone below target (light blue tint)
+  ctx.fillStyle='rgba(13,71,161,0.04)';
+  ctx.fillRect(pad.l,toY(1),gW,y0-toY(1));
 
-function refreshPrincipe(pas){
-  document.getElementById('pvp').textContent=pas;
-  const cvs=document.getElementById('cvsp');
-  const dpr=devicePixelRatio||1,Wl=cvs.offsetWidth||700,Hl=220;
-  cvs.width=Wl*dpr; cvs.height=Hl*dpr; cvs.style.height=Hl+'px';
-  const ctx=cvs.getContext('2d'); ctx.scale(dpr,dpr);
-  const isDark=matchMedia('(prefers-color-scheme:dark)').matches;
-  const pad={l:40,r:20,t:20,b:40};
-  const gW=Wl-pad.l-pad.r,gH=Hl-pad.t-pad.b;
-  const fn=x=>Math.sin(x)*0.7+0.5*Math.cos(2*x)+0.5;
-  const toX=v=>pad.l+(v/Math.PI/2)*gW;
-  const toY=v=>pad.t+(1-(v+0.2)/2.2)*gH;
-  const axC=isDark?'rgba(255,255,255,0.3)':'rgba(0,0,0,0.35)';
-  const txtC=isDark?'#9c9a90':'#73726c';
-  ctx.clearRect(0,0,Wl,Hl);
+  // Curve fill
+  ctx.fillStyle='rgba(192,0,0,0.06)';
+  ctx.beginPath();ctx.moveTo(toX(0),y0);
+  for(let px=0;px<=gW;px++){const xv=px/gW*3;ctx.lineTo(toX(xv),toY(Afn(xv)));}
+  ctx.lineTo(toX(3),y0);ctx.closePath();ctx.fill();
+
   // Curve
-  ctx.strokeStyle='#888'; ctx.lineWidth=1.5;
+  ctx.strokeStyle='rgba(180,0,0,0.22)';ctx.lineWidth=2.5;
   ctx.beginPath();
-  for(let px=0;px<=gW;px++){const xv=(px/gW)*Math.PI*2;px===0?ctx.moveTo(toX(xv),toY(fn(xv))):ctx.lineTo(toX(xv),toY(fn(xv)));}
+  for(let px=0;px<=gW;px++){const xv=px/gW*3;px===0?ctx.moveTo(toX(xv),toY(Afn(xv))):ctx.lineTo(toX(xv),toY(Afn(xv)));}
   ctx.stroke();
-  // Balayage steps
-  let x=0,xbest=0,fbest=-Infinity,idx=0;
-  while(x<Math.PI*2){
-    x+=pas; const fv=fn(x);
-    const col=fv>fbest?'#C00000':'rgba(150,150,150,0.5)';
-    if(fv>fbest){xbest=x;fbest=fv;}
-    // Arrow down
-    ctx.strokeStyle=col; ctx.lineWidth=1.5;
-    ctx.beginPath(); ctx.moveTo(toX(x),toY(0)); ctx.lineTo(toX(x),toY(fv)+4); ctx.stroke();
-    ctx.fillStyle=col; ctx.beginPath(); ctx.arc(toX(x),toY(fv),4,0,2*Math.PI); ctx.fill();
-    idx++;
+
+  // All visited dots
+  s.slice(0,ci+1).forEach((e,i)=>{
+    if(i===ci) return;
+    ctx.fillStyle=e.stop?'rgba(192,0,0,0.6)':'rgba(192,0,0,0.2)';
+    ctx.beginPath();ctx.arc(toX(e.x),toY(e.a),e.stop?5:2.5,0,2*Math.PI);ctx.fill();
+  });
+
+  // Result point (x - pas) green
+  if(cur.stop){
+    const xres=Math.max(0,cur.x-E2.pas);
+    ctx.strokeStyle='rgba(15,110,86,0.5)';ctx.lineWidth=2;ctx.setLineDash([5,4]);
+    ctx.beginPath();ctx.moveTo(toX(xres),y0);ctx.lineTo(toX(xres),toY(Afn(xres)));ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle='#0F6E56';
+    ctx.beginPath();ctx.arc(toX(xres),toY(Afn(xres)),7,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(toX(xres),toY(Afn(xres)),3,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle='#0F6E56';ctx.font='600 11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+    ctx.fillText(`x−pas = ${xres.toFixed(4)}`,toX(xres)+6,toY(Afn(xres))-2);
   }
-  // Best point
+
+  // Current step arrow + dot
+  const cx=toX(cur.x),cy=toY(cur.a);
+  const col=cur.stop?'#C00000':'#C00000';
+  ctx.strokeStyle=col;ctx.lineWidth=2;
+  ctx.beginPath();ctx.moveTo(cx,pad.t+2);ctx.lineTo(cx,cy-9);ctx.stroke();
+  ctx.fillStyle=col;
+  ctx.beginPath();ctx.moveTo(cx,cy-1);ctx.lineTo(cx-7,cy-13);ctx.lineTo(cx+7,cy-13);ctx.closePath();ctx.fill();
+  ctx.beginPath();ctx.arc(cx,cy,5,0,2*Math.PI);ctx.fill();
+  ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx,cy,2,0,2*Math.PI);ctx.fill();
+
+  // Exact x*
+  ctx.strokeStyle='rgba(133,79,11,0.4)';ctx.lineWidth=1;ctx.setLineDash([4,4]);
+  ctx.beginPath();ctx.moveTo(toX(X2EX),y0);ctx.lineTo(toX(X2EX),toY(1));ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#854F0B';ctx.font='11px system-ui';ctx.textAlign='left';ctx.textBaseline='bottom';
+  ctx.fillText('x*',toX(X2EX)+3,toY(1)-3);
+
+  // Axes
+  ctx.strokeStyle='rgba(0,0,0,0.3)';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(pad.l,pad.t-4);ctx.lineTo(pad.l,y0+4);ctx.stroke();
+  ctx.beginPath();ctx.moveTo(pad.l-4,y0);ctx.lineTo(pad.l+gW+4,y0);ctx.stroke();
+  ctx.fillStyle='#888890';ctx.font='11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';
+  [0,0.5,1,1.5,2,2.5,3].forEach(v=>ctx.fillText(v,toX(v),y0+6));
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  [0.25,0.5,0.75,1.0,1.25].forEach(v=>ctx.fillText(v.toFixed(2),pad.l-6,toY(v)));
+
+  // Status
+  ctx.font='500 12px system-ui';ctx.textAlign='left';ctx.textBaseline='top';
   ctx.fillStyle='#C00000';
-  ctx.beginPath(); ctx.arc(toX(xbest),toY(fbest),7,0,2*Math.PI); ctx.fill();
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(toX(xbest),toY(fbest),3,0,2*Math.PI); ctx.fill();
-  // Axis
-  ctx.strokeStyle=axC; ctx.lineWidth=1;
-  ctx.beginPath(); ctx.moveTo(pad.l,toY(0)); ctx.lineTo(pad.l+gW,toY(0)); ctx.stroke();
-  ctx.fillStyle='#C00000'; ctx.font='500 12px system-ui'; ctx.textAlign='left'; ctx.textBaseline='bottom';
-  ctx.fillText(`● Maximum trouvé avec pas = ${pas}`,toX(xbest)+8,toY(fbest));
-  ctx.fillStyle=txtC; ctx.font='11px system-ui'; ctx.textAlign='center'; ctx.textBaseline='top';
-  ctx.fillText('a = 0',toX(0),toY(0)+6); ctx.fillText('b = 2π',toX(Math.PI*2)-4,toY(0)+6);
+  const status=cur.stop
+    ?`✓ A(x) = ${cur.a.toFixed(4)} ≥ 1  →  STOP  →  retourner x − pas`
+    :`▼ x = ${cur.x.toFixed(4)}   A(x) = ${cur.a.toFixed(4)} < 1  →  continuer`;
+  ctx.fillText(status,pad.l+4,pad.t+2);
 }
 
+/* ── Tab switch ── */
 function switchTab(name,btn){
-  ['ex1','ex2','principe'].forEach(t=>{document.getElementById('tab-'+t).style.display='none'});
+  document.getElementById('tab-ex1').style.display='none';
+  document.getElementById('tab-ex2').style.display='none';
   document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
   document.getElementById('tab-'+name).style.display='block';
   btn.classList.add('active');
-  if(name==='ex1') buildEx1();
-  else if(name==='ex2') buildEx2();
-  else buildPrincipe();
+  if(name==='ex1') buildEx1(); else buildEx2();
 }
 
 window.addEventListener('resize',()=>{
-  if(document.getElementById('cvs1')?.offsetParent) refreshEx1(+document.getElementById('pv1')?.textContent||0.01);
-  if(document.getElementById('cvs2')?.offsetParent) refreshEx2(+document.getElementById('pv2')?.textContent||0.01);
+  if(document.getElementById('c1')?.offsetParent) draw1();
+  if(document.getElementById('c2')?.offsetParent) draw2();
 });
 
 buildEx1();
